@@ -1,29 +1,32 @@
-// Drobnosti: formátování, plurály, ikony.
+// Small helpers: formatting, plurals, icons.
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const nf = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 2 });
-const nf1 = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 });
+const L = 'en-GB';
+const nf = new Intl.NumberFormat(L, { maximumFractionDigits: 2 });
+const nf1 = new Intl.NumberFormat(L, { maximumFractionDigits: 1 });
 export const num = (v) => nf.format(v);
 export const num1 = (v) => nf1.format(v);
+// Accepts both 62.5 and 62,5. The iPhone keypad offers a comma or a dot depending on the region.
 export const parseNum = (s) => {
   const t = String(s).trim().replace(',', '.');
   if (t === '') return null;
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
-export const plural = (n, one, few, many) => `${num(n)} ${n === 1 ? one : n >= 2 && n <= 4 && Number.isInteger(n) ? few : many}`;
-export const sets = (n) => Number.isInteger(n) ? plural(n, 'série', 'série', 'sérií') : `${num(n)} série`;
-const df = new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
-const dfy = new Intl.DateTimeFormat('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
+export const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
+export const sets = (n) => plural(n, 'set');
+const df = new Intl.DateTimeFormat(L, { weekday: 'short', day: 'numeric', month: 'short' });
+const dfy = new Intl.DateTimeFormat(L, { day: 'numeric', month: 'short', year: 'numeric' });
 export const day = (t) => (new Date(t).getFullYear() === new Date().getFullYear() ? df : dfy).format(t);
+export const date = (t, o) => new Date(t).toLocaleDateString(L, o);
 export const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 export const duration = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const svg = (d, size = 24, w = 2) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const ICON = {
-  trenink: svg('<path d="M3 12h2M19 12h2M6 7v10M9 5v14M15 5v14M18 7v10M9 12h6"/>'),
+  workout: svg('<path d="M3 12h2M19 12h2M6 7v10M9 5v14M15 5v14M18 7v10M9 12h6"/>'),
   learning: svg('<path d="M4 18 18 6M4 18h16M13 18a8 8 0 0 0-2.6-5.6"/>'),
-  progres: svg('<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"/>'),
+  progress: svg('<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"/>'),
   back: svg('<path d="M15 5l-7 7 7 7"/>', 18),
   next: svg('<path d="M9 5l7 7-7 7"/>', 18),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 3),
@@ -31,10 +34,10 @@ export const ICON = {
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 20),
 };
 
-// Text jedné série do historie a do sloupce Minule.
+// One set as text, used in history and in the Previous column.
 export const setText = (s) => {
   if (s.sec) return (s.kg ? num(s.kg) + ' kg, ' : '') + num(s.sec) + ' s';
   if (s.km) return num(s.km) + ' km';
   if (s.reps == null) return s.kg ? num(s.kg) + ' kg' : '–';
-  return s.kg ? `${num(s.kg)} × ${num(s.reps)}` : `${num(s.reps)} op.`;
+  return s.kg ? `${num(s.kg)} × ${num(s.reps)}` : plural(s.reps, 'rep');
 };

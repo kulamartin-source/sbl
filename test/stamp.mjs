@@ -1,4 +1,4 @@
-// Přepíše v sw.js seznam souborů a verzi podle jejich obsahu. Spustit před každým nasazením.
+// Rewrites the file list and version in sw.js from the file contents. Run before every deployment.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -10,4 +10,4 @@ files.forEach((f) => h.update(f).update(readFileSync(path.join(root, f))));
 const v = h.digest('hex').slice(0, 10), sw = path.join(root, 'sw.js');
 const out = readFileSync(sw, 'utf8').replace(/^const VERSION = .*$/m, `const VERSION = '${v}';`).replace(/^const FILES = .*$/m, `const FILES = ${JSON.stringify(['./', ...files.slice(1)])};`);
 writeFileSync(sw, out);
-console.log(v, files.length + ' souborů');
+console.log(v, files.length + ' files');

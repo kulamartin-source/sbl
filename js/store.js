@@ -1,5 +1,6 @@
-// Data v telefonu: IndexedDB s kopií v paměti. Nic se nikam neposílá.
+// Data on the phone: IndexedDB with a copy in memory. Nothing is sent anywhere.
 import { EXERCISES } from './exercises.js';
+import { rebase } from './hevy.js';
 
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const S = { workouts: [], routines: [], custom: [], notes: {}, active: null, rest: 180 };
@@ -20,9 +21,10 @@ export async function load() {
   const [w, ...kv] = await Promise.all([req(tx.objectStore('workouts').getAll()), ...KV.map((k) => req(tx.objectStore('kv').get(k)))]);
   S.workouts = w.sort((a, b) => b.start - a.start);
   KV.forEach((k, i) => { if (kv[i] !== undefined) S[k] = kv[i]; });
+  if (S.custom.map(rebase).some(Boolean)) await save('custom');
 }
 
-// Uloží klíč ze S. Volá se po každé změně, takže zavření aplikace nic neztratí.
+// Saves a key from S. Called after every change, so closing the app loses nothing.
 export function save(...keys) {
   const tx = db.transaction('kv', 'readwrite');
   keys.forEach((k) => tx.objectStore('kv').put(S[k], k));
@@ -43,6 +45,7 @@ export function delWorkout(id) {
 }
 export function replaceAll(data) {
   const clean = checkBackup(data);
+  clean.custom.forEach(rebase);
   Object.assign(S, clean, { active: null });
   S.workouts.sort((a, b) => b.start - a.start);
   const tx = db.transaction(['workouts', 'kv'], 'readwrite');
@@ -53,23 +56,23 @@ export function replaceAll(data) {
 }
 export const backup = () => ({ app: 'paka', v: 1, exported: new Date().toISOString(), workouts: S.workouts, routines: S.routines, custom: S.custom, notes: S.notes, rest: S.rest });
 export function checkBackup(d) {
-  if (!d || d.app !== 'paka' || !Array.isArray(d.workouts)) throw new Error('Tohle není záloha z Páky.');
-  if (!d.workouts.every((w) => w && w.id && Number.isFinite(w.start) && Array.isArray(w.ex))) throw new Error('Záloha je poškozená, některé tréninky nejdou přečíst.');
+  if (!d || d.app !== 'paka' || !Array.isArray(d.workouts)) throw new Error('This is not a Páka backup.');
+  if (!d.workouts.every((w) => w && w.id && Number.isFinite(w.start) && Array.isArray(w.ex))) throw new Error('The backup is damaged, some workouts cannot be read.');
   return { workouts: d.workouts, routines: d.routines ?? [], custom: d.custom ?? [], notes: d.notes ?? {}, rest: d.rest ?? 180 };
 }
 
-// Cvik podle id. Vlastní cvik s base dědí vlákna a setup od příbuzného cviku z knihovny.
+// Exercise by id. A custom one with base inherits fibres, grip and setup from the library exercise.
 export function getEx(id) {
   if (byId[id]) return byId[id];
   const c = S.custom.find((x) => x.id === id);
-  if (!c) return { id, name: 'Neznámý cvik', eq: '', p: [], s: [], steps: [], alias: [], missing: true };
+  if (!c) return { id, name: 'Unknown exercise', eq: '', p: [], s: [], steps: [], alias: [], missing: true };
   const b = byId[c.base];
   if (!b) return { eq: '', s: [], steps: [], alias: [], ...c, p: c.p ?? [], own: true };
   return { ...b, pair: undefined, draw: undefined, niche: 0, note: undefined, alias: [], ...c, p: c.p ?? b.p, s: c.p ? [] : b.s, own: true };
 }
 export const allEx = () => [...EXERCISES, ...S.custom.map((c) => getEx(c.id))];
 
-// Poslední trénink s tímhle cvikem, bez toho, který se zrovna upravuje.
+// Last workout with this exercise, except the one being edited.
 export function last(exId, skip) {
   for (const w of S.workouts) {
     if (w.id === skip) continue;

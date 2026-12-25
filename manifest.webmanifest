@@ -1,8 +1,8 @@
 {
   "name": "Páka",
   "short_name": "Páka",
-  "description": "Tréninkový deník s pákami svalů.",
-  "lang": "cs",
+  "description": "Workout log with muscle leverage.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

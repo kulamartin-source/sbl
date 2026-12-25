@@ -1,4 +1,4 @@
-// Import CSV z Hevy: Profil > Settings > Export & Import Data > Export Workouts.
+// Import of the Hevy CSV: Profile > Settings > Export & Import Data > Export Workouts.
 import { EXERCISES, norm } from './exercises.js';
 
 export function parseCSV(text) {
@@ -48,18 +48,18 @@ const COL = { title: ['title', 'workout_name', 'workout name'], start: ['start_t
 
 export function parseHevy(text) {
   const rows = parseCSV(text);
-  if (rows.length < 2) throw new Error('Soubor je prázdný.');
+  if (rows.length < 2) throw new Error('The file is empty.');
   const head = rows[0].map((h) => h.trim().toLowerCase());
   const at = Object.fromEntries(Object.entries(COL).map(([k, names]) => [k, head.findIndex((h) => names.includes(h))]));
   const miss = [['start', 'start_time'], ['ex', 'exercise_title'], ['reps', 'reps']].filter(([k]) => at[k] < 0).map(([, x]) => x);
-  if (miss.length) throw new Error(`Tohle nevypadá jako export z Hevy, chybí sloupec ${miss.join(', ')}.`);
+  if (miss.length) throw new Error(`This does not look like a Hevy export, column ${miss.join(', ')} is missing.`);
   const get = (r, k) => (at[k] < 0 ? '' : r[at[k]] ?? '');
   const map = new Map();
   let bad = 0, setCount = 0;
   for (const r of rows.slice(1)) {
     const start = parseDate(get(r, 'start')), title = get(r, 'ex').trim();
     if (start === null || !title) { bad++; continue; }
-    const name = get(r, 'title').trim() || 'Trénink', key = start + '|' + name;
+    const name = get(r, 'title').trim() || 'Workout', key = start + '|' + name;
     if (!map.has(key)) { const end = parseDate(get(r, 'end')); map.set(key, { name, start, end: end && end >= start ? end : start + 3600000, ex: [] }); }
     const w = map.get(key);
     let e = w.ex[w.ex.length - 1];
@@ -79,9 +79,10 @@ export function parseHevy(text) {
 }
 
 const ALIAS = new Map();
-EXERCISES.forEach((e) => [e.name, ...(e.alias ?? [])].forEach((a) => { if (!ALIAS.has(norm(a))) ALIAS.set(norm(a), e); }));
-// Přesná jména se spárují na cvik z knihovny, příbuzná dostanou vlastní cvik s base.
-export const EXACT = new Set(EXERCISES.flatMap((e) => [norm(e.name), ...(e.niche ? (e.alias ?? []).filter((a) => !/\(/.test(a)).map(norm) : [])]));
+EXERCISES.forEach((e) => [e.name, ...(e.was ? [e.was] : []), ...(e.alias ?? [])].forEach((a) => { if (!ALIAS.has(norm(a))) ALIAS.set(norm(a), e); }));
+// Exact names map straight to a library exercise, related ones get a custom exercise with base.
+// was: names from the first version of the library, so a repeated import finds the same exercises.
+export const EXACT = new Set(EXERCISES.flatMap((e) => [norm(e.name), ...(e.was ? [norm(e.was)] : []), ...(e.niche ? (e.alias ?? []).filter((a) => !/\(/.test(a)).map(norm) : [])]));
 
 const GUESS = [
   [/leg curl|hamstring|nordic/, 'ham-bi'], [/wrist|forearm|grip/, 'wrist-flex'], [/hammer|reverse curl/, 'brachiorad'], [/curl/, 'bic-long'],
@@ -103,7 +104,18 @@ export function resolve(title, custom) {
   return { id, make: { id, name: title, p: guess(title) ? [guess(title)] : [] }, unknown: true };
 }
 
-// Připraví import: nic neukládá, jen řekne, co by se stalo.
+// The library has grown since the first import. Moves an imported exercise to a closer relative
+// (seated cable row, wide grip), unless its owner chose the relative or the muscle by hand.
+export function rebase(c) {
+  if (!c.id.startsWith('h-') || c.fixed) return false;
+  const key = c.id.slice(2).replace(/-/g, ' '), lib = ALIAS.get(key);
+  if (!lib || c.base === lib.id || (c.p?.length && c.p[0] !== guess(key))) return false;
+  c.base = lib.id;
+  delete c.p;
+  return true;
+}
+
+// Prepares the import: saves nothing, only says what would happen.
 export function plan(parsed, custom) {
   const res = new Map();
   parsed.workouts.forEach((w) => w.ex.forEach((e) => { if (!res.has(e.title)) res.set(e.title, resolve(e.title, custom)); }));
@@ -117,7 +129,7 @@ export function plan(parsed, custom) {
   return { workouts, make: make.map((r) => r.make), unknown: make.filter((r) => r.unknown).map((r) => r.make), exercises: res.size, sets: parsed.setCount, bad: parsed.bad };
 }
 
-// Rutiny z posledních osmi týdnů: nejnovější trénink každého jména.
+// Routines from the last eight weeks: the newest workout of each name.
 export function routinesFrom(workouts, existing, max = 8) {
   if (!workouts.length) return [];
   const since = workouts[0].start - 56 * 86400000, seen = new Set(existing.map((r) => norm(r.name))), out = [];

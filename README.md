@@ -1,20 +1,20 @@
 # Páka
 
-Tréninkový deník pro iPhone místo Hevy. Navíc má záložku Learning s pákami svalů a cviky, které Hevy nezná (Keenan flaps, Toosa curl, TNF press).
+A workout log for iPhone, used instead of Hevy. On top of logging it has a Learning tab with muscle leverage and exercises Hevy does not know (Keenan flaps, Toosa curl, TNF press).
 
-**Spuštění na počítači:** `node test/serve.mjs` a otevřít `http://localhost:5180`.
-**Na iPhonu:** otevřít v Safari https://kulamartin-source.github.io/sbl/, pak Sdílet a Přidat na plochu. Import z Hevy dělat až v aplikaci na ploše, má jiné úložiště než Safari.
+**Run on a computer:** `node test/serve.mjs` and open `http://localhost:5180`.
+**On an iPhone:** open https://kulamartin-source.github.io/sbl/ in Safari, then Share and Add to Home Screen. Import from Hevy only inside the app on the Home Screen, its storage is separate from Safari.
 
-Data jsou jen v telefonu (IndexedDB). Záloha a obnovení jsou v Progresu.
+All data stays on the phone (IndexedDB). Backup and restore are in Progress.
 
-## Co umí
-- **Trénink:** rutiny, zápis sérií s RIR, minulé váhy předvyplněné, zahřívací série, pauza se zvukem. Při zamčeném telefonu pauza nepípne, webová aplikace to bez serveru neumí.
-- **Learning:** 15 svalů po vláknech, 72 cviků se setupem, grafy pák, verdikt a co z něj je změřené a co odhad.
-- **Progres:** týdenní série podle vláken (přímá 1, nepřímá 0,5), odhad maxima, import z Hevy, záloha.
+## What it does
+- **Workout:** routines, sets with RIR, last weights filled in, warm-up sets, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
+- **Learning:** 20 muscles by fibre group, 165 exercises with grip and setup, leverage charts, a verdict and what in it is measured and what is an estimate.
+- **Progress:** weekly sets per fibre group (direct 1, indirect 0.5), estimated one rep max, Hevy import, backup.
 
-## Soubory
-- `js/levers.js` naměřené páky a výpočty z nich, `js/muscles.js` stránky svalů a zdroje, `js/exercises.js` knihovna cviků, `js/draw.js` nákresy
-- `js/hevy.js` import CSV, `js/stats.js` objem a odhad maxima, `js/store.js` ukládání
-- `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js` obrazovky, `js/ui.js` dialogy a hledání, `js/app.js` směrování
-- Testy: `node --test test/`
-- Nasazení: `node test/stamp.mjs`, commit a push do `main`, zbytek udělá GitHub Pages. Stamp přepíše v `sw.js` verzi a seznam souborů, bez toho telefon novou verzi nestáhne.
+## Files
+- `js/levers.js` measured leverage and what is computed from it, `js/muscles.js` muscle pages and sources, `js/exercises.js` exercise library, `js/draw.js` drawings
+- `js/hevy.js` CSV import, `js/stats.js` volume and one rep max, `js/store.js` storage
+- `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js` screens, `js/ui.js` dialogs and search, `js/app.js` routing
+- Tests: `node --test test/`
+- Deployment: `node test/stamp.mjs`, commit and push to `main`, GitHub Pages does the rest. Stamp writes the version and file list into `sw.js`, without it the phone does not fetch the new version.

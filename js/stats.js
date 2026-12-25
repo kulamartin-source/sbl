@@ -1,4 +1,4 @@
-// Objem podle vláken a odhad maxima.
+// Volume per fibre group and estimated one rep max.
 export function weekStart(t) {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
@@ -7,7 +7,7 @@ export function weekStart(t) {
 }
 export function addWeeks(t, n) { const d = new Date(t); d.setDate(d.getDate() + 7 * n); return d.getTime(); }
 
-// Přímá série se počítá jako 1, nepřímá jako 0,5 (Pelland 2026). Zahřívací se nepočítají.
+// A direct set counts as 1, an indirect one as 0.5 (Pelland 2026). Warm-ups do not count.
 export function volume(workouts, from, to, getEx) {
   const v = {};
   for (const w of workouts) {
@@ -21,7 +21,7 @@ export function volume(workouts, from, to, getEx) {
   return v;
 }
 
-// Epley s rezervou: váha × (1 + (opakování + RIR) / 30). Nad 15 opakování už odhad nedává smysl.
+// Epley with reserve: weight × (1 + (reps + RIR) / 30). Above 15 reps the estimate stops making sense.
 export function e1rm(s) {
   if (s.warm || !s.kg || !s.reps) return null;
   const r = s.reps + (s.rir ?? 0);
