@@ -1,0 +1,69 @@
+import { ELBOW, A0, A1, arm, share, resistance, SHOULDER, HIP } from './levers.js';
+import { esc, num, num1 } from './util.js';
+
+const X = (a) => 30 + (a - A0) * 288 / (A1 - A0);
+const line = (f) => { let s = ''; for (let a = A0; a <= A1; a += 2.5) s += (a === A0 ? 'M' : 'L') + X(a).toFixed(1) + ' ' + f(a).toFixed(1); return s; };
+const AX = `<g class="ax"><text x="30" y="164">20°</text><text x="${X(70)}" y="164" text-anchor="middle">70°</text><text x="318" y="164" text-anchor="end">120°</text></g>`;
+
+export function leverChart(grip, muscle, angle) {
+  const y = (k) => (a) => 144 - arm(k, a) * 17.5, bic = muscle === 'bic';
+  const pt = bic ? grip : 'brd', cx = X(angle).toFixed(1);
+  return `<svg role="img" aria-label="Páky tří flexorů lokte podle úhlu. Brachioradialis roste až ke 120 stupňům, biceps má vrchol kolem 70 až 90 stupňů." viewBox="0 0 326 172" class="chart">
+<path d="M30 144H318M30 109H318M30 74H318M30 39H318" class="grid"/>
+<g class="ax"><text x="22" y="148" text-anchor="end">0</text><text x="22" y="113" text-anchor="end">2</text><text x="22" y="78" text-anchor="end">4</text><text x="22" y="43" text-anchor="end">6</text><text x="0" y="14">cm</text></g>${AX}
+<line x1="${cx}" y1="20" x2="${cx}" y2="144" class="cross"/>
+<path d="${line(y('brd'))}" class="${bic ? 'l2' : 'l1'}" stroke-dasharray="${bic ? '12 5' : 'none'}"/>
+<path d="${line(y('bra'))}" class="${bic ? 'l2' : 'l1'}" stroke-dasharray="2 5"/>
+<path d="${line(y(grip))}" class="${bic ? 'l1' : 'l2'}" ${bic ? '' : 'stroke-dasharray="12 5"'}/>
+<circle cx="${cx}" cy="${y(pt)(angle).toFixed(1)}" r="5" class="dot"/>
+<g class="lab"><text x="318" y="34" text-anchor="end">Brachioradialis</text><text x="318" y="76" text-anchor="end">Brachialis</text><text x="${X(33)}" y="${(y(grip)(33) - 12).toFixed(1)}" text-anchor="middle">Biceps</text></g></svg>`;
+}
+
+export function resChart(tilt, angle) {
+  const y = (a) => 104 - resistance(tilt, a) * 90, cx = X(angle).toFixed(1), l = line(y);
+  return `<svg role="img" aria-label="Odpor cviku podle úhlu lokte v procentech maxima, nejtěžší při ${tilt} stupních" viewBox="0 0 326 132" class="chart">
+<path d="M30 104H318M30 59H318M30 14H318" class="grid"/>
+<g class="ax"><text x="26" y="108" text-anchor="end">0</text><text x="26" y="63" text-anchor="end">50</text><text x="26" y="18" text-anchor="end">100</text><text x="30" y="124">20° skoro natažená</text><text x="318" y="124" text-anchor="end">120°</text></g>
+<path d="${l}L318 104L30 104Z" fill="#7FC4F2" fill-opacity="0.16"/><path d="${l}" stroke="#7FC4F2" stroke-width="2.5"/>
+<line x1="${cx}" y1="8" x2="${cx}" y2="104" class="cross"/><circle cx="${cx}" cy="${y(angle).toFixed(1)}" r="5" class="dot" style="fill:#7FC4F2"/></svg>`;
+}
+
+export function armDrawing(curl, angle) {
+  const rad = Math.PI / 180, t = curl.tilt * rad, f = (curl.tilt - angle) * rad, r = (v) => v.toFixed(1);
+  const E = [curl.sx + 80 * Math.cos(t), curl.sy + 80 * Math.sin(t)], H = [E[0] + 80 * Math.cos(f), E[1] + 80 * Math.sin(f)], n = [Math.sin(t), -Math.cos(t)];
+  const p = (k, o) => [curl.sx + k * Math.cos(t) + o * n[0], curl.sy + k * Math.sin(t) + o * n[1]].map(r).join(' ');
+  return `<svg role="img" aria-label="Paže při cviku, loket ohnutý ${angle} stupňů, modře rameno síly činky" viewBox="0 0 230 205" fill="none" stroke-linecap="round">
+<path d="M${curl.sx} ${curl.sy}L${r(E[0])} ${r(E[1])}" stroke="#D5DEE3" stroke-width="11"/><path d="M${r(E[0])} ${r(E[1])}L${r(H[0])} ${r(H[1])}" stroke="#D5DEE3" stroke-width="8"/>
+<path d="M${p(10, 11)}Q${p(44, 19)} ${r(E[0] + 17 * Math.cos(f))} ${r(E[1] + 17 * Math.sin(f))}" stroke="#FF8A74" stroke-width="13" stroke-linejoin="round"/>
+<path d="M${r(E[0])} ${r(E[1])}H${r(H[0])}" stroke="#7FC4F2" stroke-width="3" stroke-dasharray="2 6"/><path d="M${r(H[0])} ${r(E[1])}V${r(H[1])}" stroke="#7FC4F2" stroke-width="1.5"/>
+<circle cx="${curl.sx}" cy="${curl.sy}" r="10" fill="#EDF2F4"/><circle cx="${r(E[0])}" cy="${r(E[1])}" r="8" fill="#EDF2F4"/><circle cx="${r(H[0])}" cy="${r(H[1])}" r="13" fill="#15202B" stroke="#EDF2F4" stroke-width="3"/></svg>`;
+}
+
+export function tricepsChart() {
+  const y = (a) => 144 - arm('tri', a) * 40;
+  return `<svg role="img" aria-label="Páka tricepsu podle úhlu lokte: 2,7 cm při 30 stupních, 1,7 cm při 110 stupních" viewBox="0 0 326 172" class="chart">
+<path d="M30 144H318M30 104H318M30 64H318M30 24H318" class="grid"/>
+<g class="ax"><text x="22" y="148" text-anchor="end">0</text><text x="22" y="108" text-anchor="end">1</text><text x="22" y="68" text-anchor="end">2</text><text x="22" y="28" text-anchor="end">3</text><text x="0" y="12">cm</text></g>${AX}
+<path d="${line(y)}" class="l1"/>${[30, 110].map((a) => `<circle cx="${X(a).toFixed(1)}" cy="${y(a).toFixed(1)}" r="5" class="dot"/><text x="${X(a).toFixed(1)}" y="${(y(a) - 12).toFixed(1)}" text-anchor="middle" class="val">${num1(arm('tri', a))} cm</text>`).join('')}</svg>`;
+}
+
+export const bars = (rows, max, unit) => `<div class="bars">${rows.map(([n, v, hot]) => `<div>${esc(n)}</div><div class="bar"><i class="${hot ? 'hot' : ''}" style="width:calc((100% - 62px) * ${(v / max).toFixed(3)})"></i><span>${num(v)} ${unit}</span></div>`).join('')}</div>`;
+export const armBars = (key, focus) => { const g = key === 'hip' ? HIP : SHOULDER[key]; return bars(g.rows.map(([n, v]) => [n, v, n === focus]), key === 'hip' ? 80 : 55, 'mm'); };
+export const groupName = (key) => (key === 'hip' ? HIP : SHOULDER[key]).name;
+
+// Vývoj odhadu maxima v čase. pts: [{t, v}], sel = index zvýrazněného bodu.
+export function trend(pts, sel) {
+  const lo0 = Math.min(...pts.map((p) => p.v)), hi0 = Math.max(...pts.map((p) => p.v));
+  const raw = Math.max(hi0 - lo0, hi0 * 0.05, 1) / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw);
+  const lo = Math.max(0, Math.floor(lo0 / step) * step), hi = Math.max(Math.ceil(hi0 / step) * step, lo + step);
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const px = (t) => (t1 === t0 ? 179 : 44 + (t - t0) / (t1 - t0) * 268), py = (v) => 134 - (v - lo) / (hi - lo) * 108;
+  const ticks = []; for (let v = lo; v <= hi + step / 1e6; v += step) ticks.push(v);
+  const d = (t) => new Date(t).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: '2-digit' });
+  const s = pts[sel], sx = px(s.t), sy = py(s.v);
+  return `<svg role="img" aria-label="Odhad maxima od ${d(t0)} do ${d(t1)}: z ${num1(pts[0].v)} na ${num1(pts[pts.length - 1].v)} kg" viewBox="0 0 326 160" class="chart" data-trend="${pts.map((p) => px(p.t).toFixed(1)).join(',')}">
+<path d="${ticks.map((v) => `M40 ${py(v).toFixed(1)}H318`).join('')}" class="grid"/><g class="ax">${ticks.map((v) => `<text x="34" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${num1(v)}</text>`).join('')}<text x="40" y="154">${d(t0)}</text>${t1 !== t0 ? `<text x="318" y="154" text-anchor="end">${d(t1)}</text>` : ''}</g>
+<path d="M${pts.map((p) => px(p.t).toFixed(1) + ' ' + py(p.v).toFixed(1)).join('L')}" stroke="#EDF2F4" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="${sx.toFixed(1)}" y1="20" x2="${sx.toFixed(1)}" y2="134" class="cross"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" class="dot" style="fill:#EDF2F4"/></svg>`;
+}
+export { ELBOW, share, resistance };

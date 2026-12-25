@@ -1,0 +1,13 @@
+// Přepíše v sw.js seznam souborů a verzi podle jejich obsahu. Spustit před každým nasazením.
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const files = ['index.html', 'manifest.webmanifest', ...['css', 'js', 'icons'].flatMap((d) => readdirSync(path.join(root, d)).sort().map((f) => `${d}/${f}`))];
+const h = createHash('sha256');
+files.forEach((f) => h.update(f).update(readFileSync(path.join(root, f))));
+const v = h.digest('hex').slice(0, 10), sw = path.join(root, 'sw.js');
+const out = readFileSync(sw, 'utf8').replace(/^const VERSION = .*$/m, `const VERSION = '${v}';`).replace(/^const FILES = .*$/m, `const FILES = ${JSON.stringify(['./', ...files.slice(1)])};`);
+writeFileSync(sw, out);
+console.log(v, files.length + ' souborů');
