@@ -73,7 +73,11 @@ function ghost(e, i, prev) {
   return up ? { kg: up.kg, reps: up.reps, sec: up.sec } : { kg: '', reps: '', sec: '' };
 }
 const counts = () => { const all = S.active.ex.flatMap((e) => e.sets); return [all.filter((s) => s.done).length, all.length]; };
-const doneText = () => { const [d, n] = counts(); return n ? `${d} of ${plural(n, 'set')} done` : 'Add the first exercise'; };
+const doneText = () => {
+  const [d, n] = counts(), a = S.active, kg = a.ex.flatMap((e) => e.sets).filter((s) => s.done && !s.warm).reduce((t, s) => t + (parseNum(s.kg) || 0) * (parseNum(s.reps) || 0), 0);
+  return n ? `${a.edit ? '' : duration(Date.now() - a.start) + ', '}${kg ? num(Math.round(kg)) + ' kg, ' : ''}${d} of ${plural(n, 'set')} done` : 'Add the first exercise';
+};
+const restOf = (id) => S.rests[id] ?? S.rest;
 
 // Machines and bars loaded with plates.
 const LOADED = /barbell|smith|ez bar|trap bar|t bar|landmine|plate loaded|leg press|belt squat/i;
@@ -96,7 +100,7 @@ ${note ? `<p class="mynote">${esc(note)}</p>` : ''}
 ${editMode ? `<div class="tools"><button data-act="exUp" data-a="${ei}" aria-label="Move up"${ei ? '' : ' disabled'}>${ICON.up}</button><button data-act="exDown" data-a="${ei}" aria-label="Move down"${ei < S.active.ex.length - 1 ? '' : ' disabled'}>${ICON.down}</button><button data-act="exSwap" data-a="${ei}">Replace</button><button class="danger" data-act="exDel" data-a="${ei}">Remove</button></div>${ei < S.active.ex.length - 1 ? `<div class="tools"><button data-act="exLink" data-a="${ei}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}` : ''}
 <div class="log"><span class="h"><span class="sr">Set</span></span><span class="h l">Previous</span><span class="h">kg</span><span class="h">${time ? 's' : 'Reps'}</span><span class="h">${rpe ? 'RPE' : 'RIR'}</span><span class="h"><span class="sr">Done</span></span>
 ${e.sets.map((s, i) => { const g = ghost(e, i, prev); if (!s.warm) no++; return `<button class="no${s.warm || s.t ? ' warm' : ''}" data-act="setKind" data-a="${ei}" data-b="${i}" aria-label="${setName(s, no)}, change type">${s.warm ? 'W' : s.t ? s.t.toUpperCase() : no}</button><span class="prev">${g.p ? setText(g.p) : '–'}</span>${f(i, 'kg', 'Weight in kg', g.kg)}${time ? f(i, 'sec', 'Time in seconds', g.sec) : f(i, 'reps', 'Reps', g.reps)}${f(i, 'rir', rpe ? 'Effort, RPE' : 'Reps in reserve', '')}<button class="tick" data-act="tick" data-a="${ei}" data-b="${i}" aria-pressed="${!!s.done}" aria-label="Set done">${ICON.check}</button>`; }).join('')}</div>
-<div class="row"><button class="quiet" data-act="setAdd" data-a="${ei}">Add set</button><button class="quiet" data-act="setDel" data-a="${ei}"${e.sets.length > 1 ? '' : ' disabled'}>Remove set</button>${LOADED.test(x.eq) ? `<button class="quiet" data-act="plates" data-a="${ei}">Plates</button>` : ''}</div></section>`;
+<div class="row setrow"><button class="quiet" data-act="setAdd" data-a="${ei}">Add set</button><button class="quiet" data-act="setDel" data-a="${ei}" aria-label="Remove the last set"${e.sets.length > 1 ? '' : ' disabled'}>Remove</button>${LOADED.test(x.eq) ? `<button class="quiet" data-act="plates" data-a="${ei}">Plates</button>` : ''}<button class="quiet" data-act="restEx" data-a="${ei}" aria-label="Rest after a set ${clock(restOf(e.id))}, change">Rest ${clock(restOf(e.id))}</button></div></section>`;
 }
 function workout() {
   const a = S.active;
@@ -174,7 +178,7 @@ acts.tick = (b) => {
   const count = (j) => S.active.ex[j].sets.filter((q) => q.done).length, ei = +b.dataset.a, grp = groupOf(ei), turn = [...grp.slice(grp.indexOf(ei) + 1), ...grp].find((j) => j !== ei && count(j) < count(ei) && count(j) < S.active.ex[j].sets.length);
   // A drop set follows without a rest.
   const drop = e.sets[i + 1]?.t === 'd' && !e.sets[i + 1].done, show = drop ? undefined : turn ?? (grp.length > 1 ? grp.find((j) => count(j) < S.active.ex[j].sets.length) : undefined);
-  if (!S.active.edit) { S.active.tick = Date.now(); if (turn === undefined && !drop) startRest(); else stopRest(); }
+  if (!S.active.edit) { S.active.tick = Date.now(); if (turn === undefined && !drop) startRest(e.id); else stopRest(); }
   upd();
   if (show !== undefined && show !== ei && !S.active.edit) document.getElementById('ex-' + show).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   if (!S.active.edit) praise(e, s);
@@ -256,8 +260,8 @@ acts.rAdd = async (b) => { const id = await pickExercise(); if (id) { rOf(b).ex.
 acts.rDelete = async (b) => { if (await ask('Delete routine?', 'Finished workouts stay in your history.', 'Delete routine', true)) { S.routines = S.routines.filter((x) => x.id !== b.dataset.r); save('routines'); go('#/'); } };
 
 /* ---------- rest ---------- */
-function startRest() {
-  S.active.restEnd = Date.now() + S.rest * 1000;
+function startRest(id) {
+  S.active.restEnd = Date.now() + restOf(id) * 1000;
   try { audio ??= new AudioContext(); audio.resume(); } catch { audio = null; }
   navigator.wakeLock?.request('screen').then((l) => { lock?.release(); lock = l; }, () => {});
 }
@@ -269,6 +273,8 @@ function beep() {
 }
 let shown = '';
 export function restBar(onTrain) {
+  const head = document.getElementById('doneText');
+  if (head && S.active) { const t = doneText(); if (head.textContent !== t) head.textContent = t; }
   const el = document.getElementById('rest'), a = S.active;
   const left = a?.restEnd ? Math.ceil((a.restEnd - Date.now()) / 1000) : 0;
   if (a?.restEnd && left <= 0) { if (left > -3) { beep(); toast('Rest is over.'); } stopRest(); save('active'); }
@@ -285,4 +291,12 @@ export function restBar(onTrain) {
 }
 acts.restAdd = (b) => { S.active.restEnd += b.dataset.a * 1000; save('active'); R.rest(); };
 acts.restSkip = () => { stopRest(); save('active'); R.rest(); };
-acts.restSet = (b) => { S.rest = Math.min(600, Math.max(15, S.rest + +b.dataset.a)); save('rest'); R.rest(); };
+acts.restSet = (b) => { S.rest = Math.min(600, Math.max(15, S.rest + +b.dataset.a)); save('rest'); R.render(); };
+acts.restEx = async (b) => {
+  const id = S.active.ex[+b.dataset.a].id, cur = S.rests[id];
+  const { closed } = dialog(`<div class="stack"><h2>Rest after a set</h2><p class="small">${esc(getEx(id).name)}, remembered for next time.</p><button class="pick" data-act="closeDialog" data-a="r0" aria-pressed="${cur === undefined}"><span><b>Same as the others</b><span>${clock(S.rest)} now, set at the bottom of the screen</span></span></button><div class="pills">${[45, 60, 90, 120, 150, 180, 240, 300].map((t) => `<button data-act="closeDialog" data-a="r${t}" aria-pressed="${cur === t}">${clock(t)}</button>`).join('')}</div><button class="second" data-act="closeDialog">Cancel</button></div>`, { label: 'Rest after a set' });
+  const r = await closed;
+  if (r?.[0] !== 'r') return;
+  if (r === 'r0') delete S.rests[id]; else S.rests[id] = +r.slice(1);
+  save('rests'); R.render();
+};
