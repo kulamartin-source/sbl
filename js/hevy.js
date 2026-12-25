@@ -72,7 +72,10 @@ export function parseHevy(text) {
     if (n(get(r, 'sec'))) s.sec = n(get(r, 'sec'));
     const km = n(get(r, 'km')) ?? (mi === null ? null : mi * 1.609344);
     if (km) s.km = Math.round(km * 100) / 100;
-    if (/warm/i.test(get(r, 'type'))) s.warm = true;
+    const type = get(r, 'type');
+    if (/warm/i.test(type)) s.warm = true;
+    else if (/drop/i.test(type)) s.t = 'd';
+    else if (/fail/i.test(type)) s.t = 'f';
     e.sets.push(s); setCount++;
   }
   return { workouts: [...map.values()].sort((a, b) => b.start - a.start), bad, setCount };
@@ -141,4 +144,4 @@ export function routinesFrom(workouts, existing, max = 8) {
   }
   return out;
 }
-export const toRoutine = (w, id) => ({ id: id ?? 'r-' + w.id, name: w.name, ex: w.ex.map((e) => ({ id: e.id, sets: e.sets.filter((s) => !s.warm).length || 1, warm: e.sets.filter((s) => s.warm).length })) });
+export const toRoutine = (w, id) => ({ id: id ?? 'r-' + w.id, name: w.name, ex: w.ex.map((e) => ({ id: e.id, sets: e.sets.filter((s) => !s.warm).length || 1, warm: e.sets.filter((s) => s.warm).length, ...(e.ss ? { ss: true } : {}) })) });

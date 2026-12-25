@@ -1,15 +1,17 @@
 // Routing, bottom bar, event handling.
-import { load, onError } from './store.js';
+import { S, load, onError, getEx } from './store.js';
 import { ICON } from './util.js';
-import { acts, inputs, changes, R, toast } from './ui.js';
+import { acts, inputs, changes, R, toast, chartPointer, spy } from './ui.js';
 import { home, historyList, detail, routine, restBar } from './v-train.js';
 import { learn, muscle, exercise } from './v-learn.js';
-import { progress, trendPointer } from './v-progress.js';
+import { progress } from './v-progress.js';
+import { year } from './v-stats.js';
+import { keep, picOf } from './anim.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = () => (location.hash.slice(2) || '').split('/').map(decodeURIComponent);
-const ROUTES = { '': home, history: historyList, t: detail, r: routine, learning: learn, muscle, exercise, progress };
-const TAB = { learning: 'learning', muscle: 'learning', exercise: 'learning', progress: 'progress' };
+const ROUTES = { '': home, history: historyList, t: detail, r: routine, learning: learn, muscle, exercise, progress, year };
+const TAB = { learning: 'learning', muscle: 'learning', exercise: 'learning', progress: 'progress', year: 'progress' };
 const scrolls = {};
 let shown = null, steps = 0;
 
@@ -22,6 +24,7 @@ R.render = () => {
   R.rest();
   scrollTo(0, same ? y : R.forward ? 0 : scrolls[location.hash] ?? 0);
   shown = location.hash;
+  spy();
   document.title = ($('app').querySelector('h1')?.textContent || 'Workout') + ' | Páka';
 };
 
@@ -39,8 +42,8 @@ document.addEventListener('input', (e) => { const k = e.target.dataset?.inp; if 
 document.addEventListener('change', (e) => { const k = e.target.dataset?.chg; if (k) changes[k]?.(e.target); });
 document.addEventListener('focusin', (e) => { if (e.target.dataset?.inp === 'set') e.target.select(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])') && !e.target.form) e.target.blur(); });
-document.addEventListener('pointerdown', trendPointer);
-document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' ? e.buttons : true) trendPointer(e); });
+document.addEventListener('pointerdown', chartPointer);
+document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' ? e.buttons : true) chartPointer(e); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) R.rest(); });
 setInterval(() => R.rest(), 500);
 
@@ -60,5 +63,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || new URLSe
   if (reg.waiting && had) offer(reg.waiting);
   reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); });
   let once = false;
+  // Animations of the exercises you really do are saved ahead, so they work in a gym without a signal.
+  if (had) setTimeout(() => { if (navigator.onLine) keep([...S.routines, ...S.workouts.slice(0, 40)].flatMap((w) => w.ex.map((x) => picOf(getEx(x.id)))).filter(Boolean)).catch(() => {}); }, 5000);
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !once) { once = true; location.reload(); } });
 }

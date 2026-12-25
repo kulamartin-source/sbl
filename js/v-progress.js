@@ -5,8 +5,10 @@ import { volume, weekStart, addWeeks, history } from './stats.js';
 import { trend } from './charts.js';
 import { parseHevy, plan, routinesFrom } from './hevy.js';
 import { esc, num, num1, plural, day, ICON, setText } from './util.js';
-import { acts, changes, R, dialog, ask, toast, go, regionOptions } from './ui.js';
+import { acts, changes, picks, R, dialog, ask, toast, go, regionOptions, jump, pills, effort } from './ui.js';
+import { activityCard, calendarCard, bodyCard, yearCard } from './v-stats.js';
 import { importButton } from './v-train.js';
+import { keepAll, kept, total, MB } from './anim.js';
 
 let week = 0, pickEx = '', sel = -1;
 
@@ -15,33 +17,34 @@ function volumeCard() {
   const max = Math.max(10, ...Object.values(v), ...Object.values(four).map((x) => x / 4)), w = (n) => `calc((100% - 44px) * ${(n / max).toFixed(3)})`;
   const title = week === 0 ? 'This week' : week === -1 ? 'Last week' : `${day(from)} to ${day(to - 1)}`;
   const groups = MUSCLES.map((m) => [m, m.regions.filter((r) => v[r])]).filter((g) => g[1].length), none = MUSCLES.filter((m) => m.regions.every((r) => !v[r]));
-  return `<section class="card"><h2>Sets per muscle</h2><div class="week"><button data-act="week" data-a="-1" aria-label="Previous week">${ICON.back}</button><strong>${title}</strong><button data-act="week" data-a="1" aria-label="Next week"${week < 0 ? '' : ' disabled'}>${ICON.next}</button></div>
+  return `<section class="card" id="p-sets" data-spy tabindex="-1"><h2>Sets per muscle</h2><div class="week"><button data-act="week" data-a="-1" aria-label="Previous week">${ICON.back}</button><strong>${title}</strong><button data-act="week" data-a="1" aria-label="Next week"${week < 0 ? '' : ' disabled'}>${ICON.next}</button></div>
 ${groups.length ? `<div class="bars">${groups.map(([m, rs]) => `${m.regions.length > 1 ? `<h3>${m.name}</h3>` : ''}${rs.map((r) => `<a href="#/muscle/${m.id}">${REGIONS[r]}</a><div class="bar"><i style="width:${w(v[r])}"></i>${four[r] ? `<b class="avg" style="left:${w(four[r] / 4)}"></b>` : ''}<span>${num(v[r])}</span></div>`).join('')}`).join('')}</div><p class="small">The vertical mark is your average from the four weeks before. A direct set counts in full, a set where the muscle only helps counts as half. <a href="${SOURCES.pelland[1]}" target="_blank" rel="noopener">Pelland 2026</a></p>${none.length ? `<p class="soft">No sets: ${none.map((m) => `<a href="#/muscle/${m.id}">${m.name.toLowerCase()}</a>`).join(', ')}</p>` : ''}` : '<p class="soft">No finished workout in this week.</p>'}</section>`;
 }
 function trendCard() {
   const cnt = new Map(), since = Date.now() - 84 * 86400000;
   for (const w of S.workouts) for (const e of w.ex) cnt.set(e.id, (cnt.get(e.id) ?? 0) + (w.start > since ? 1000 : 1));
   const ids = [...cnt].sort((a, b) => b[1] - a[1]).map((x) => x[0]).filter((id) => history(S.workouts, id).some((h) => h.best));
-  if (!ids.length) return '<section class="card"><h2>Estimated 1RM</h2><p class="soft">Shows up after the first workout with weight.</p></section>';
+  if (!ids.length) return '<section class="card" id="p-1rm" data-spy tabindex="-1"><h2>Estimated one rep max</h2><p class="soft">Shows up after the first workout with weight.</p></section>';
   if (!ids.includes(pickEx)) { pickEx = ids[0]; sel = -1; }
   const h = history(S.workouts, pickEx).filter((x) => x.best), pts = h.map((x) => ({ t: x.t, v: x.best.v })), i = sel < 0 || sel >= pts.length ? pts.length - 1 : sel, c = h[i];
-  return `<section class="card"><h2>Estimated one rep max</h2><label><span class="sr">Exercise</span><select data-chg="trendEx">${ids.map((id) => `<option value="${esc(id)}"${id === pickEx ? ' selected' : ''}>${esc(getEx(id).name)}</option>`).join('')}</select></label>
-<p><strong style="font-size:24px">${num1(c.best.v)} kg</strong> <span class="soft">${day(c.t)}, from ${setText(c.best.s)}${c.best.s.rir != null ? `, RIR ${num(c.best.s.rir)}` : ''}</span></p><div id="trend">${trend(pts, i)}</div><p class="small">${pts.length > 1 ? 'Slide your finger over the chart. ' : ''}Epley formula, RIR is added to the reps. Sets above 15 reps are left out.</p></section>`;
+  return `<section class="card" id="p-1rm" data-spy tabindex="-1"><h2>Estimated one rep max</h2><label><span class="sr">Exercise</span><select data-chg="trendEx">${ids.map((id) => `<option value="${esc(id)}"${id === pickEx ? ' selected' : ''}>${esc(getEx(id).name)}</option>`).join('')}</select></label>
+<p><strong style="font-size:24px">${num1(c.best.v)} kg</strong> <span class="soft">${day(c.t)}, from ${setText(c.best.s)}${effort(c.best.s) ? ', ' + effort(c.best.s) : ''}</span></p><div id="trend">${trend(pts, i)}</div><p class="small">${pts.length > 1 ? 'Slide your finger over the chart. ' : ''}Epley formula, RIR is added to the reps. Sets above 15 reps are left out.</p></section>`;
 }
-export const progress = () => `<header class="top"><h1>Progress</h1></header>${volumeCard()}${trendCard()}
+export const progress = () => `<header class="top"><h1>Progress</h1></header>${jump([['p-weeks', 'Weeks'], ['p-cal', 'Calendar'], ['p-sets', 'Muscles'], ['p-1rm', 'Strength'], ['p-body', 'Body'], ['p-data', 'Data']])}${activityCard()}${calendarCard()}${volumeCard()}${trendCard()}${bodyCard()}${yearCard()}
+<section class="card" id="p-data" data-spy tabindex="-1"><h2>How you rate effort</h2>${pills('effort', [['rir', 'RIR, reps in reserve'], ['rpe', 'RPE, 1 to 10']], S.effort)}<p class="small">Two reps in reserve is the same as RPE 8. Switching only changes how it is shown.</p></section>
 <section class="card"><h2>Your data</h2><p class="soft">Everything is only on this phone: ${plural(S.workouts.length, 'workout')}, ${plural(S.routines.length, 'routine')}. Save a backup to Files now and then.</p><button class="second" data-act="export">Save backup</button><label class="second wide" style="display:grid;place-items:center;cursor:pointer;border-radius:10px;min-height:44px;font-weight:650">Restore from backup<input class="sr" type="file" accept=".json,application/json" data-chg="restore"></label></section>
+<section class="card"><h2>Animations offline</h2><p class="soft" id="kept">Exercises from your routines and recent workouts are saved on their own. All ${total} take about ${MB} MB.</p><button class="second" data-act="keepAll">Save all animations</button></section>
 <section class="card"><h2>Import from Hevy</h2><p class="soft">In Hevy: Profile, Settings, Export &amp; Import Data, Export Workouts. Importing again does not duplicate anything.</p>${importButton()}</section>`;
 
+acts.keepAll = async (b) => {
+  const p = document.getElementById('kept');
+  b.disabled = true;
+  try { await keepAll((n) => { p.textContent = `Saved ${n} of ${total}`; }); p.textContent = `All ${await kept()} animations are saved on this phone.`; } catch { p.textContent = `Saved ${await kept()} of ${total}. The download stopped, try again when you are online.`; b.disabled = false; }
+};
+acts.effort = (b) => { S.effort = b.dataset.a; save('effort'); R.render(); };
 acts.week = (b) => { week = Math.min(0, week + +b.dataset.a); R.render(); };
 changes.trendEx = (s) => { pickEx = s.value; sel = -1; R.render(); };
-export function trendPointer(e) {
-  const svg = e.target.closest?.('#trend svg');
-  if (!svg) return;
-  const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 326, xs = svg.dataset.trend.split(',').map(Number);
-  let k = 0;
-  xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(xs[k] - x)) k = i; });
-  if (k !== sel) { sel = k; const y = scrollY, c = svg.closest('section'); c.outerHTML = trendCard(); scrollTo(0, y); }
-}
+picks.trend = (k) => { if (k === sel) return; sel = k; document.getElementById('p-1rm').outerHTML = trendCard(); };
 
 /* ---------- backup ---------- */
 acts.export = async () => {

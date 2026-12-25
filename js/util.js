@@ -30,6 +30,8 @@ export const ICON = {
   back: svg('<path d="M15 5l-7 7 7 7"/>', 18),
   next: svg('<path d="M9 5l7 7-7 7"/>', 18),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 3),
+  play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>', 20),
+  pause: svg('<path d="M8 5v14M16 5v14"/>', 20, 3.5),
   up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 20),
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 20),
 };

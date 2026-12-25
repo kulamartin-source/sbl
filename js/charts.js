@@ -51,18 +51,34 @@ export const bars = (rows, max, unit) => `<div class="bars">${rows.map(([n, v, h
 export const armBars = (key, focus) => { const g = key === 'hip' ? HIP : SHOULDER[key]; return bars(g.rows.map(([n, v]) => [n, v, n === focus]), key === 'hip' ? 80 : 55, 'mm'); };
 export const groupName = (key) => (key === 'hip' ? HIP : SHOULDER[key]).name;
 
+// Round axis steps for a range.
+function scale(lo0, hi0, zero, n = 3) {
+  const raw = Math.max(hi0 - (zero ? 0 : lo0), zero ? 1e-6 : hi0 * 0.05, zero ? 1e-6 : 1) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw * 0.999);
+  const lo = zero ? 0 : Math.max(0, Math.floor(lo0 / step) * step), hi = Math.max(Math.ceil(hi0 / step - 1e-6) * step, lo + step), ticks = [];
+  for (let v = lo; v <= hi + step / 1e6; v += step) ticks.push(v);
+  return { lo, hi, ticks };
+}
+const short = (v) => (v >= 10000 ? num1(v / 1000) + 'k' : num1(v));
+
+// Totals per week or month. rows: [{v}], sel = highlighted bar, ends: labels under the first and last bar.
+export function columns(rows, sel, ends, name, label) {
+  const { hi, ticks } = scale(0, Math.max(...rows.map((r) => r.v), 1e-6), true), w = 278 / rows.length, b = Math.min(18, Math.max(2, w - Math.min(3, w * 0.3)));
+  const px = (i) => 40 + w * (i + 0.5), py = (v) => 134 - v / hi * 114;
+  const bar = (r, i) => { const x = px(i) - b / 2, h = 134 - py(r.v), q = Math.min(4, b / 2, h); return r.v ? `<path d="M${x.toFixed(1)} 134V${(134 - h + q).toFixed(1)}q0 -${q} ${q} -${q}h${(b - 2 * q).toFixed(1)}q${q} 0 ${q} ${q}V134Z" fill="${i === sel ? '#FF8A74' : '#8FA1B0'}"/>` : ''; };
+  return `<svg role="img" aria-label="${esc(label)}" viewBox="0 0 326 160" class="chart" data-on="${name}" data-xs="${rows.map((_, i) => px(i).toFixed(1)).join(',')}">
+<path d="${ticks.map((v) => `M40 ${py(v).toFixed(1)}H318`).join('')}" class="grid"/><g class="ax">${ticks.map((v) => `<text x="34" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${short(v)}</text>`).join('')}<text x="40" y="154">${ends[0]}</text><text x="318" y="154" text-anchor="end">${ends[1]}</text></g>${rows.map(bar).join('')}</svg>`;
+}
+
 // A value over time. pts: [{t, v}], sel = index of the highlighted point.
-export function trend(pts, sel) {
+export function trend(pts, sel, name = 'trend') {
   const lo0 = Math.min(...pts.map((p) => p.v)), hi0 = Math.max(...pts.map((p) => p.v));
-  const raw = Math.max(hi0 - lo0, hi0 * 0.05, 1) / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw);
-  const lo = Math.max(0, Math.floor(lo0 / step) * step), hi = Math.max(Math.ceil(hi0 / step) * step, lo + step);
+  const { lo, hi, ticks } = scale(lo0, hi0, false);
   const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
   const px = (t) => (t1 === t0 ? 179 : 44 + (t - t0) / (t1 - t0) * 268), py = (v) => 134 - (v - lo) / (hi - lo) * 108;
-  const ticks = []; for (let v = lo; v <= hi + step / 1e6; v += step) ticks.push(v);
   const d = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' });
   const s = pts[sel], sx = px(s.t), sy = py(s.v);
-  return `<svg role="img" aria-label="From ${d(t0)} to ${d(t1)}: ${num1(pts[0].v)} to ${num1(pts[pts.length - 1].v)}" viewBox="0 0 326 160" class="chart" data-trend="${pts.map((p) => px(p.t).toFixed(1)).join(',')}">
-<path d="${ticks.map((v) => `M40 ${py(v).toFixed(1)}H318`).join('')}" class="grid"/><g class="ax">${ticks.map((v) => `<text x="34" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${num1(v)}</text>`).join('')}<text x="40" y="154">${d(t0)}</text>${t1 !== t0 ? `<text x="318" y="154" text-anchor="end">${d(t1)}</text>` : ''}</g>
+  return `<svg role="img" aria-label="From ${d(t0)} to ${d(t1)}: ${num1(pts[0].v)} to ${num1(pts[pts.length - 1].v)}" viewBox="0 0 326 160" class="chart" data-on="${name}" data-xs="${pts.map((p) => px(p.t).toFixed(1)).join(',')}">
+<path d="${ticks.map((v) => `M40 ${py(v).toFixed(1)}H318`).join('')}" class="grid"/><g class="ax">${ticks.map((v) => `<text x="34" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${short(v)}</text>`).join('')}<text x="40" y="154">${d(t0)}</text>${t1 !== t0 ? `<text x="318" y="154" text-anchor="end">${d(t1)}</text>` : ''}</g>
 <path d="M${pts.map((p) => px(p.t).toFixed(1) + ' ' + py(p.v).toFixed(1)).join('L')}" stroke="#EDF2F4" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
 <line x1="${sx.toFixed(1)}" y1="20" x2="${sx.toFixed(1)}" y2="134" class="cross"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" class="dot" style="fill:#EDF2F4"/></svg>`;
 }

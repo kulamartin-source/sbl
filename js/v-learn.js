@@ -3,15 +3,16 @@ import { S, save, getEx } from './store.js';
 import { EXERCISES, norm } from './exercises.js';
 import { MUSCLES, REGIONS, SOURCES, muscleOf, elbowVerdict } from './muscles.js';
 import { CURLS, index, share, resistance } from './levers.js';
-import { leverChart, resChart, armDrawing, tricepsChart, armBars, groupName, bars } from './charts.js';
+import { leverChart, resChart, armDrawing, tricepsChart, armBars, groupName, bars, trend } from './charts.js';
 import { DRAW } from './draw.js';
-import { esc, num, num1, day, ICON, setText } from './util.js';
-import { acts, inputs, changes, R, search, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast } from './ui.js';
+import { esc, num, num1, plural, day, ICON, setText } from './util.js';
+import { acts, inputs, changes, picks, R, search, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast, jump, pills, effort, setName } from './ui.js';
 import { addToWorkout } from './v-train.js';
-import { history } from './stats.js';
+import { history, records, repMax, series, SERIES } from './stats.js';
+import { thumb, player, toggle } from './anim.js';
 
 const pct = (v) => Math.round(v * 100) + ' %';
-const exLink = (x) => `<a href="#/exercise/${esc(x.id)}">${exText(x)}${chevron}</a>`;
+const exLink = (x) => `<a href="#/exercise/${esc(x.id)}">${thumb(x)}${exText(x)}${chevron}</a>`;
 const muscleLink = (m) => `<a href="#/muscle/${m.id}"><span><b>${m.name}</b><span>${m.sub}</span></span>${chevron}</a>`;
 
 /* ---------- overview ---------- */
@@ -76,22 +77,52 @@ ${more.length ? `<h2 style="padding:6px 4px 0">More exercises</h2><div class="li
 }
 
 /* ---------- exercise ---------- */
+let exId = '', kind = 'e1rm', span = 'all', sel = -1, many = false;
+const UNIT = { e1rm: 'kg', kg: 'kg', set: 'kg', session: 'kg', reps: 'reps', sec: 's' };
+const when = (r) => `<a href="#/t/${esc(r.id)}">${day(r.t)}</a>`;
+function recordsCard(id) {
+  const h = history(S.workouts, id), r = records(h), keys = Object.keys(SERIES).filter((k) => series(h, k).length && (k !== 'reps' || !r.kg || k === kind) && (k !== 'sec' || r.sec));
+  if (!keys.length) return '';
+  if (!keys.includes(kind)) kind = keys[0];
+  const since = span === 'all' ? 0 : Date.now() - span * 86400000;
+  let pts = series(h, kind).filter((p) => p.t >= since);
+  const none = !pts.length;
+  if (none) pts = series(h, kind).slice(-1);
+  const i = sel < 0 || sel >= pts.length ? pts.length - 1 : sel, rm = repMax(h);
+  const rows = [r.kg && ['Heaviest weight', setText(r.kg.s), r.kg], r.e1rm && ['Best estimated 1RM', `${num1(r.e1rm.v)} kg`, r.e1rm], r.set && ['Best set', `${setText(r.set.s)}, ${num(r.set.v)} kg`, r.set], r.session && ['Most volume in a workout', `${num(r.session.v)} kg`, r.session], !r.kg && r.reps && ['Most reps in a set', num(r.reps.v), r.reps], r.sec && ['Longest set', `${num(r.sec.v)} s`, r.sec]].filter(Boolean);
+  return `<section class="card" id="x-rec" data-spy tabindex="-1"><h2>Records</h2><table class="hist">${rows.map(([n, v, x]) => `<tr><td>${n}</td><td>${v}<br>${when(x)}</td></tr>`).join('')}</table>
+${pills('exKind', keys.map((k) => [k, SERIES[k][0]]), kind)}<p><strong class="big">${num1(pts[i].v)} ${UNIT[kind]}</strong> <span class="soft">${day(pts[i].t)}${none ? ', nothing newer in this range' : ''}</span></p><div>${trend(pts, i, 'exercise')}</div>${pills('exSpan', [[90, '3 months'], [365, 'Year'], ['all', 'All']], span)}
+${rm.length > 1 ? `<h3>Heaviest weight by reps</h3><table class="hist">${rm.map((x) => `<tr><td>${plural(x.reps, 'rep')}</td><td>${num(x.kg)} kg</td><td>${when(x)}</td></tr>`).join('')}</table>` : ''}</section>`;
+}
+function historyCard(id) {
+  const h = history(S.workouts, id).reverse(), l = many ? h : h.slice(0, 8);
+  if (!h.length) return '';
+  return `<section class="card" id="x-hist" data-spy tabindex="-1"><h2>History</h2><p class="small">Done ${plural(h.length, 'time')}, first on ${day(h.at(-1).t)}.</p>${l.map((x) => { let no = 0; return `<div class="ses"><h3><a href="#/t/${esc(x.w.id)}">${esc(x.w.name)}</a><span>${day(x.t)}</span></h3><table class="hist">${x.sets.map((s) => { if (!s.warm) no++; return `<tr><td>${setName(s, no)}</td><td>${effort(s)}</td><td>${setText(s)}</td></tr>`; }).join('')}</table></div>`; }).join('')}${l.length < h.length ? `<button class="second" data-act="exMany">Show all ${num(h.length)}</button>` : ''}</section>`;
+}
+acts.exKind = (b) => { kind = b.dataset.a; sel = -1; R.render(); };
+acts.exSpan = (b) => { span = b.dataset.a === 'all' ? 'all' : +b.dataset.a; sel = -1; R.render(); };
+acts.exMany = () => { many = true; R.render(); };
+picks.exercise = (k) => { if (k === sel) return; sel = k; document.getElementById('x-rec').outerHTML = recordsCard(exId); };
 export function exercise(id) {
   const x = getEx(id);
   if (x.missing) return `<header class="top"><h1>Exercise not found</h1></header><a class="back" href="#/learning">${ICON.back}Learning</a>`;
-  const rel = x.own && x.base ? getEx(x.base) : null, h = history(S.workouts, id).reverse().slice(0, 5);
+  if (exId !== id) { exId = id; sel = -1; many = false; span = 'all'; }
+  const rel = x.own && x.base ? getEx(x.base) : null, rec = recordsCard(id), hist = historyCard(id);
   const ms = [...new Set(x.p.map((r) => muscleOf[r]).filter(Boolean))], tk = 'https://www.tiktok.com/search?q=' + encodeURIComponent((x.name + ' exercise').replace(/[()]/g, ''));
   return `<header class="top"><div><a class="back" href="#/learning" data-act="back">${ICON.back}Back</a><h1>${esc(x.name)}</h1><p class="sub">${esc(targets(x))} ${gripLine(x)}</p>${rel?.grip ? '<button class="link" data-act="toEdit">Not your grip? Change it</button>' : ''}</div></header>
 ${x.pair ? `<div class="seg" role="group" aria-label="Exercise version">${[x, getEx(x.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<a href="#/exercise/${v.id}" data-act="swap"${v.id === id ? ' aria-current="page"' : ''}>${v.label}</a>`).join('')}</div>` : ''}
-<section class="card">${x.draw ? DRAW[x.draw] : ''}${x.act ? `<h2>${esc(x.act)}</h2>` : ''}${x.why ? `<p class="soft">${esc(x.why)}</p>` : '<p class="soft">Custom exercise. You can write the setup into the note below.</p>'}${x.hard ? `<p class="small">Resistance: ${esc(x.hard)}.</p>` : ''}${x.eq ? `<p class="small">Equipment: ${esc(x.eq)}</p>` : ''}${x.basis ? `<p class="small">Based on: ${esc(x.basis)}</p>` : ''}${ms.length ? `<div class="chips">${ms.map((m) => `<a href="#/muscle/${m.id}" style="background:var(--field);color:var(--text)">Leverage and verdict: ${m.name}</a>`).join('')}</div>` : ''}</section>
+${player(x)}
+${hist ? jump([['x-how', 'How to'], ...(rec ? [['x-rec', 'Records']] : []), ['x-hist', 'History']]) : ''}
+<section class="card" id="x-how" data-spy tabindex="-1">${x.draw ? DRAW[x.draw] : ''}${x.act ? `<h2>${esc(x.act)}</h2>` : ''}${x.why ? `<p class="soft">${esc(x.why)}</p>` : '<p class="soft">Custom exercise. You can write the setup into the note below.</p>'}${x.hard ? `<p class="small">Resistance: ${esc(x.hard)}.</p>` : ''}${x.eq ? `<p class="small">Equipment: ${esc(x.eq)}</p>` : ''}${x.basis ? `<p class="small">Based on: ${esc(x.basis)}</p>` : ''}${ms.length ? `<div class="chips">${ms.map((m) => `<a href="#/muscle/${m.id}" style="background:var(--field);color:var(--text)">Leverage and verdict: ${m.name}</a>`).join('')}</div>` : ''}</section>
 ${x.steps.length ? `<section class="card"><h2>How to, step by step</h2>${rel ? `<p class="small">Taken from the related exercise <a href="#/exercise/${rel.id}">${esc(rel.name)}</a>, details may differ.</p>` : ''}<ol>${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="err"><strong>Common mistake:</strong> ${esc(x.err)}</p>${x.note ? `<p class="small">${esc(x.note)}</p>` : ''}</section>` : ''}
 <section class="card"><label for="note"><h2>My settings</h2></label><input id="note" data-inp="note" data-a="${esc(id)}" value="${esc(S.notes[id] ?? '')}" maxlength="200" placeholder="For example pulley 14, cuff 2nd hole" autocomplete="off"><p class="small">Shown with the exercise in every workout.</p></section>
 <button class="primary" data-act="addEx" data-a="${esc(id)}">${S.active ? 'Add to the workout in progress' : 'Start a workout with this exercise'}</button>
-${h.length ? `<section class="card"><h2>Last time</h2><table class="hist">${h.map((r) => `<tr><td>${day(r.t)}</td><td>${r.sets.filter((s) => !s.warm).map(setText).join(', ')}</td></tr>`).join('')}</table></section>` : ''}
-<section class="card"><h2>Videos${x.src ? ' and sources' : ''}</h2><div class="links">${(x.src ?? []).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${esc(tk)}" target="_blank" rel="noopener">Search ${esc(x.name)} on TikTok</a></div></section>
+${rec}${hist}
+<section class="card"><h2>Videos${x.src ? ' and sources' : ''}</h2><div class="links">${(x.src ?? []).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${esc(tk)}" target="_blank" rel="noopener">Search ${esc(x.name)} on TikTok</a></div><p class="small">${player(x) ? 'Animation rendered for Páka from the <a href="https://www.z-anatomy.com" target="_blank" rel="noopener">Z-Anatomy</a> model (BodyParts3D), licence <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.' : ''}</p></section>
 ${x.own ? `<section class="card" id="edit"><h2>Edit custom exercise</h2><label>Name<input data-inp="cName" data-a="${esc(id)}" value="${esc(x.name)}" maxlength="80" autocomplete="off"></label><label>Same movement as<select data-chg="cBase" data-a="${esc(id)}">${baseOptions(x.base)}</select></label><p class="small">Sets the grip, muscles and how to. Pick the version you really do, for example the wide or the narrow row.</p><label>Main muscle<select data-chg="cReg" data-a="${esc(id)}">${regionOptions(S.custom.find((c) => c.id === id).p?.[0] ?? '', rel ? 'Same as ' + rel.name : 'Not set')}</select></label>${S.workouts.some((w) => w.ex.some((e) => e.id === id)) ? '' : `<button class="danger" data-act="cDel" data-a="${esc(id)}">Delete exercise</button>`}</section>` : ''}`;
 }
 inputs.note = (i) => { const v = i.value.trim(); if (v) S.notes[i.dataset.a] = v; else delete S.notes[i.dataset.a]; save('notes'); };
+acts.anim = toggle;
 acts.toEdit = () => document.getElementById('edit').scrollIntoView({ block: 'center' });
 acts.addEx = (b) => addToWorkout(b.dataset.a);
 acts.swap = (b, e) => { e.preventDefault(); location.replace(b.getAttribute('href')); };

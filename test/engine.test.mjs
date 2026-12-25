@@ -5,8 +5,10 @@ import { MUSCLES, REGIONS, SOURCES, elbowVerdict, muscleOf } from '../js/muscles
 import { CURLS, ELBOW, index, share, arm, resistance } from '../js/levers.js';
 import { DRAW } from '../js/draw.js';
 import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase } from '../js/hevy.js';
-import { e1rm, volume, weekStart, addWeeks } from '../js/stats.js';
-import { trend } from '../js/charts.js';
+import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage } from '../js/stats.js';
+import { trend, columns } from '../js/charts.js';
+import { MEDIA } from '../js/media.js';
+import { existsSync, readFileSync } from 'node:fs';
 
 test('library: links, fibres and texts fit', () => {
   const ids = new Set(EXERCISES.map((e) => e.id));
@@ -97,6 +99,12 @@ test('Hevy CSV', () => {
   assert.throws(() => parseHevy('a,b\n1,2'), /does not look like/);
   assert.equal(parseHevy(CSV.replace('weight_kg', 'weight_lbs')).workouts[0].ex[0].sets[1].kg, 28.35);
 });
+test('Hevy set types', () => {
+  const { workouts } = parseHevy(CSV.replace('1,"normal",62.5', '1,"dropset",62.5').replace('0,"normal",20,15', '0,"failure",20,15'));
+  const [lat, face] = workouts.find((w) => w.ex.length > 2).ex;
+  assert.deepEqual(lat.sets.map((x) => [x.warm, x.t]), [[true, undefined], [undefined, 'd']]);
+  assert.equal(face.sets[0].t, 'f');
+});
 test('dates in various formats', () => {
   const t = new Date(2026, 11, 5, 7, 5).getTime();
   ['5 Dec 2026, 07:05', '2026-12-05 07:05:00', '5. 12. 2026 07:05', '5 pro 2026, 07:05', '5. prosince 2026 07:05', 'Dec 5, 2026, 7:05 AM'].forEach((s) => assert.equal(parseDate(s), t, s));
@@ -117,4 +125,50 @@ test('grips are explicit and old imports move to closer relatives', () => {
   assert.equal(rebase({ id: 'h-t-bar-row', name: 'T Bar Row', base: 'chest-row', fixed: 1 }), false);
   assert.equal(rebase({ id: 'h-t-bar-row', name: 'T Bar Row', p: ['lat-lumb'] }), false);
   assert.equal(plan({ workouts: [{ name: 'a', start: 1, end: 2, ex: [{ title: 'Seated cable row', sets: [] }] }], bad: 0, setCount: 0 }, []).workouts[0].ex[0].id, 'cable-row');
+});
+
+test('every exercise has an animation and there are no spare files', () => {
+  assert.deepEqual(Object.keys(MEDIA).sort(), EXERCISES.map((e) => e.id).sort());
+  Object.keys(MEDIA).forEach((id) => assert.ok(existsSync(new URL(`../anim/${id}.webp`, import.meta.url)), id));
+});
+
+test('totals, streaks and records', () => {
+  const now = new Date(2026, 11, 26, 12).getTime(), W = (y, m, d, ...ex) => ({ id: `${y}-${m}-${d}`, name: 'A', start: new Date(y, m - 1, d, 17).getTime(), end: new Date(y, m - 1, d, 18, 30).getTime(), ex: ex.map(([id, ...sets]) => ({ id, sets })) });
+  const s = (kg, reps, o) => ({ kg, reps, ...o });
+  const ws = [W(2026, 12, 22, ['a', s(50, 10, { warm: true }), s(100, 5), s(80, 10)]), W(2026, 12, 15, ['a', s(100, 4), s(90, 5)]), W(2026, 12, 8, ['b', { reps: 12 }]), W(2026, 11, 3, ['a', s(95, 5)]), W(2025, 6, 1, ['a', s(60, 5)])];
+  const b = buckets(ws, 13, 'kg', now);
+  assert.equal(b.unit, 'week'); assert.equal(b.rows.length, 13);
+  assert.equal(b.rows.at(-1).v, 1300, 'warm-ups do not count'); assert.equal(b.rows.at(-2).v, 850);
+  assert.equal(buckets(ws, 13, 'min', now).rows.at(-1).v, 90);
+  const all = buckets(ws, 'all', 'sets', now);
+  assert.equal(all.unit, 'month'); assert.equal(all.rows.length, 19); assert.equal(all.rows.reduce((a, r) => a + r.n, 0), ws.length);
+  assert.equal(buckets([W(2019, 1, 5, ['a', s(1, 1)]), ...ws], 'all', 'sets', now).unit, 'year');
+  assert.equal(buckets([], 'all', 'sets', now).rows.length, 6);
+  // Weeks across both clock changes are neither lost nor doubled.
+  const y = buckets(Array.from({ length: 180 }, (_, i) => ({ start: now - i * 86400000, end: now - i * 86400000 + 1, ex: [] })), 26, 'min', now);
+  assert.deepEqual([...new Set(y.rows.slice(1, -1).map((r) => r.n))], [7]);
+  assert.deepEqual(streak(ws, now), { now: 3, best: 3 });
+  assert.deepEqual(streak(ws, new Date(2026, 11, 29).getTime()), { now: 3, best: 3 }, 'a new week does not break the streak yet');
+  assert.equal(streak(ws, new Date(2027, 0, 5).getTime()).now, 0);
+  assert.deepEqual(streak([], now), { now: 0, best: 0 });
+  const h = history(ws, 'a'), r = records(h);
+  assert.equal(r.kg.v, 100); assert.equal(r.kg.id, '2026-12-15', 'the first day counts'); assert.equal(r.set.v, 800); assert.equal(r.session.v, 1300);
+  assert.deepEqual(repMax(h).map((x) => [x.reps, x.kg]), [[5, 100], [10, 80]]);
+  assert.equal(records(history(ws, 'b')).reps.v, 12); assert.equal(records(history(ws, 'b')).kg, null);
+  assert.equal(series(h, 'kg').length, 4); assert.equal(tonnage([s(10, 5, { warm: true }), s(10, 5, { t: 'd' })]), 50);
+  const v = review(ws, 2026, () => ({ p: ['lat-iliac'], s: [] }));
+  assert.equal(v.n, 4); assert.equal(v.months[11], 3); assert.equal(v.top[0][0], 'a'); assert.equal(v.gains[0].id, 'a'); assert.ok(Math.abs(v.gains[0].from - 70) < 1e-9);
+  assert.ok(!/NaN|Infinity|undefined/.test(columns(b.rows, 0, ['a', 'b'], 'x', 'y') + columns([{ v: 0 }], 0, ['', ''], 'x', '')));
+});
+
+test('every exercise can be found through an equipment filter', async () => {
+  const src = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8').match(/export const KIT = (\[\[.*\]\]);/)[1], KIT = Function('return ' + src)();
+  EXERCISES.forEach((x) => assert.ok(KIT.some(([, , re]) => re.test(x.eq)) || /plate|harness|handles|bench/.test(x.eq), `${x.id}: ${x.eq}`));
+  KIT.forEach(([k, , re]) => assert.ok(EXERCISES.filter((x) => re.test(x.eq)).length >= 5, k));
+});
+test('plates', () => {
+  assert.deepEqual(plates(100, 20), { side: [25, 15], rest: 0 });
+  assert.deepEqual(plates(22.5, 20), { side: [1.25], rest: 0 });
+  assert.deepEqual(plates(61, 20), { side: [20], rest: 1 });
+  assert.equal(plates(15, 20).rest, -5); assert.deepEqual(plates(20, 20).side, []);
 });

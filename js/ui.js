@@ -1,12 +1,44 @@
 // Shared interface pieces: actions, dialogs, search and the exercise picker.
-import { esc, uid, ICON } from './util.js';
+import { esc, num, uid, ICON } from './util.js';
 import { S, save, getEx, allEx } from './store.js';
 import { EXERCISES, norm } from './exercises.js';
 import { MUSCLES, REGIONS, muscleOf } from './muscles.js';
+import { thumb } from './anim.js';
 
-export const acts = {}, inputs = {}, changes = {};
+// picks: what happens when a finger slides over a chart, by its data-on name.
+export const acts = {}, inputs = {}, changes = {}, picks = {};
 export const R = { render() {}, forward: false };
 export const go = (hash) => { R.forward = true; if (location.hash === hash) R.render(); else location.hash = hash; };
+
+export function chartPointer(e) {
+  const svg = e.target.closest?.('svg[data-on]');
+  if (!svg) return;
+  const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 326, xs = svg.dataset.xs.split(',').map(Number);
+  let k = 0;
+  xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(xs[k] - x)) k = i; });
+  const y = scrollY;
+  picks[svg.dataset.on]?.(k);
+  scrollTo(0, y);
+}
+export const pills = (act, items, cur) => `<div class="pills" role="group">${items.map(([k, n]) => `<button data-act="${act}" data-a="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
+
+// Links to the parts of a long page. They stay on top and show where you are.
+export const jump = (items) => `<div class="jump" role="navigation" aria-label="On this page">${items.map(([id, n]) => `<button data-act="jump" data-a="${id}">${n}</button>`).join('')}</div>`;
+acts.jump = (b) => { const s = document.getElementById(b.dataset.a); s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); s.focus({ preventScroll: true }); };
+let eye;
+export function spy() {
+  eye?.disconnect();
+  const bar = document.querySelector('.jump');
+  if (!bar) return;
+  eye = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    bar.querySelectorAll('button').forEach((b) => { const on = b.dataset.a === e.target.id; if (on) { b.setAttribute('aria-current', 'true'); bar.scrollTo({ left: b.offsetLeft - 60 }); } else b.removeAttribute('aria-current'); });
+  }), { rootMargin: '-25% 0px -70% 0px' });
+  document.querySelectorAll('[data-spy]').forEach((s) => eye.observe(s));
+}
+// Reps in reserve are stored, people used to RPE see 10 minus that.
+export const effort = (s) => (s.rir == null ? '' : S.effort === 'rpe' ? 'RPE ' + num(Math.max(0, 10 - s.rir)) : 'RIR ' + num(s.rir));
+export const setName = (s, no) => (s.warm ? 'Warm-up' : s.t === 'd' ? 'Drop set' : s.t === 'f' ? `Set ${no}, failure` : 'Set ' + no);
 
 let toastTimer;
 export function toast(text, action, ms = 3500) {
@@ -81,23 +113,34 @@ export const regionOptions = (sel, first) => `${first ? `<option value="">${esc(
 export const baseOptions = (sel) => `<option value="">None</option>${MUSCLES.map((m) => `<optgroup label="${m.name}">${EXERCISES.filter((x) => muscleOf[x.p[0]] === m).map((x) => `<option value="${x.id}"${sel === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}`;
 
 export const exText = (x) => `<span><b>${esc(x.name)}</b><span>${esc(targets(x))}</span>${gripLine(x)}</span>`;
-const item = (x) => `<button data-act="pickEx" data-a="${esc(x.id)}">${exText(x)}</button>`;
+const item = (x) => `<button data-act="pickEx" data-a="${esc(x.id)}">${thumb(x)}${exText(x)}</button>`;
+// What the exercise is done with. An exercise can fit more than one kind.
+export const KIT = [['barbell', 'Barbell', /barbell|ez bar|trap bar|landmine|t bar|tib bar/i], ['dumbbell', 'Dumbbells', /dumbbell/i], ['cable', 'Cable', /cable/i], ['machine', 'Machine', /machine|leg press|captain|45° bench|ghd/i], ['smith', 'Smith machine', /smith/i], ['body', 'Body weight', /body weight|pull up bar|parallel bars|mat\b|ab wheel|^bench$|low bar/i]];
+const kitOf = (x) => KIT.filter(([k, , re]) => (k === 'machine' ? re.test((x.eq ?? '').replace(/smith machine/gi, '')) : re.test(x.eq ?? ''))).map(([k]) => k);
+let fMus = '', fKit = '';
+const fits = (x) => (!fMus || (x.p ?? []).some((r) => muscleOf[r]?.id === fMus)) && (!fKit || kitOf(x).includes(fKit));
+const filters = () => `<div class="two"><label><span class="sr">Muscle</span><select data-chg="pickMus"><option value="">All muscles</option>${MUSCLES.map((m) => `<option value="${m.id}"${fMus === m.id ? ' selected' : ''}>${m.name}</option>`).join('')}</select></label><label><span class="sr">Equipment</span><select data-chg="pickKit"><option value="">All equipment</option>${KIT.map(([k, n]) => `<option value="${k}"${fKit === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
 function pickerBody(q) {
   if (q.trim()) {
-    const r = search(q);
-    return `${r.length ? `<div class="list">${r.slice(0, 40).map(item).join('')}</div>` : `<p class="empty">The library has nothing like that. You can create your own exercise.</p>`}<button class="second wide" data-act="newEx" style="margin-top:12px">Create “${esc(q.trim())}”</button>`;
+    const r = search(q).filter(fits);
+    return `${r.length ? `<div class="list">${r.slice(0, 40).map(item).join('')}</div>` : `<p class="empty">${fMus || fKit ? 'Nothing fits this search with the filters above.' : 'The library has nothing like that. You can create your own exercise.'}</p>`}<button class="second wide" data-act="newEx" style="margin-top:12px">Create “${esc(q.trim())}”</button>`;
   }
   const seen = new Set(), rec = [];
-  for (const w of S.workouts.slice(0, 20)) for (const e of w.ex) if (!seen.has(e.id) && rec.length < 12) { seen.add(e.id); const x = getEx(e.id); if (!x.missing) rec.push(x); }
-  const own = S.custom.map((c) => getEx(c.id)).filter((x) => !seen.has(x.id));
-  const groups = MUSCLES.map((m) => [m.name, [...EXERCISES.filter((x) => muscleOf[x.p[0]] === m), ...own.filter((x) => muscleOf[x.p[0]] === m)]]).filter((g) => g[1].length);
+  for (const w of S.workouts.slice(0, 20)) for (const e of w.ex) if (!seen.has(e.id) && rec.length < 12) { seen.add(e.id); const x = getEx(e.id); if (!x.missing && fits(x)) rec.push(x); }
+  const own = S.custom.map((c) => getEx(c.id)).filter((x) => !seen.has(x.id) && fits(x));
+  const groups = MUSCLES.map((m) => [m.name, [...EXERCISES.filter((x) => muscleOf[x.p[0]] === m && fits(x)), ...own.filter((x) => muscleOf[x.p[0]] === m)]]).filter((g) => g[1].length);
   const none = own.filter((x) => !muscleOf[x.p[0]]);
   if (none.length) groups.push(['No muscle set', none]);
+  if (!rec.length && !groups.length) return '<p class="empty">Nothing fits both filters.</p>';
   return `${rec.length ? `<div class="ghead">Recently used</div><div class="list">${rec.map(item).join('')}</div>` : ''}${groups.map(([n, l]) => `<div class="ghead">${n}</div><div class="list">${l.map(item).join('')}</div>`).join('')}`;
 }
 export async function pickExercise(title = 'Add exercise') {
-  const { el, closed } = dialog(`<div class="dtop"><div class="row"><h2>${esc(title)}</h2><button class="second" data-act="closeDialog">Close</button></div><label><span class="sr">Search exercises</span><input type="search" data-inp="pickQ" placeholder="Exercise, muscle or grip" autocomplete="off" enterkeyhint="search"></label></div><div class="res">${pickerBody('')}</div>`, { full: true, label: title });
-  inputs.pickQ = (i) => { el.querySelector('.res').innerHTML = pickerBody(i.value); el.scrollTop = 0; };
+  fMus = fKit = '';
+  const { el, closed } = dialog(`<div class="dtop"><div class="row"><h2>${esc(title)}</h2><button class="second" data-act="closeDialog">Close</button></div><label><span class="sr">Search exercises</span><input type="search" data-inp="pickQ" placeholder="Exercise, muscle or grip" autocomplete="off" enterkeyhint="search"></label>${filters()}</div><div class="res">${pickerBody('')}</div>`, { full: true, label: title });
+  const again = () => { el.querySelector('.res').innerHTML = pickerBody(el.querySelector('input').value); el.scrollTop = 0; };
+  inputs.pickQ = again;
+  changes.pickMus = (s) => { fMus = s.value; again(); };
+  changes.pickKit = (s) => { fKit = s.value; again(); };
   acts.pickEx = (b) => el.close(b.dataset.a);
   acts.newEx = async () => { const id = await createExercise(el.querySelector('input').value.trim()); if (id) el.close(id); };
   return (await closed) || null;
