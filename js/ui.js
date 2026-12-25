@@ -90,21 +90,27 @@ export const targets = (x) => {
 // The grip gets its own line, so a wide and a narrow row cannot be mixed up.
 export const gripLine = (x) => (x.grip ? `<span class="grip">Grip: ${esc(x.grip.replace(/^./, (c) => c.toLowerCase()))}</span>` : '');
 
+// Everyday names of muscles, by the start of the fibre id.
+const NICK = [['pec', 'pecs'], ['pec-clav', 'upper chest'], ['pec-stern', 'middle chest'], ['pec-cost', 'lower chest'], ['delt', 'delts'], ['delt-ant', 'front delts'], ['delt-mid', 'side delts', 'lateral delts'], ['delt-post', 'rear delts'], ['lat-', 'lats', 'back'], ['teres', 'back'], ['trap-up', 'traps'], ['trap-mid', 'traps', 'back', 'mid back'], ['trap-low', 'traps', 'back'], ['rhomb', 'back', 'mid back'], ['bic', 'arms'], ['tri', 'arms'], ['brachi', 'arms', 'forearms'], ['rec-fem', 'legs'], ['vasti', 'legs'], ['ham', 'legs'], ['glute', 'legs'], ['glute-med', 'side glutes', 'abductors'], ['add', 'legs'], ['gastro', 'legs', 'calves'], ['soleus', 'legs', 'calves'], ['tib', 'shins'], ['abs', 'core', 'abs'], ['obliq', 'core'], ['erector', 'lower back', 'core']];
+const SHORT = { db: 'dumbbell', bb: 'barbell', dumbell: 'dumbbell', pullup: 'pull up', pullups: 'pull up', chinup: 'chin up', pushup: 'push up', pushups: 'push up', situp: 'crunch' };
 const hay = new Map();
 const text = (x) => {
   if (!hay.has(x.id) || x.own) {
-    const regs = x.p.map((r) => REGIONS[r] + ' ' + (muscleOf[r]?.name ?? '')).join(' ');
-    hay.set(x.id, { n: norm(x.name), a: norm((x.alias ?? []).join(' ')), r: norm([regs, x.act ?? '', x.eq ?? '', x.grip ?? ''].join(' ')) });
+    const terms = [...new Set(x.p.flatMap((r) => [REGIONS[r], muscleOf[r]?.name ?? '', ...NICK.filter(([k]) => r.startsWith(k)).flatMap((k) => k.slice(1))]).map(norm))];
+    // Ids carry the usual shortcuts: rdl, ohp, sl rdl.
+    hay.set(x.id, { terms, n: norm(x.name), a: norm([...(x.alias ?? []), x.own ? x.base ?? '' : x.id].join(' ').replace(/-/g, ' ')), r: norm([...terms, x.act ?? '', x.eq ?? '', x.grip ?? ''].join(' ')) });
   }
   return hay.get(x.id);
 };
+// Whole words first: "row" means a row, not "narrow" or "grow".
+export const starts = (t, w) => (' ' + t).includes(' ' + w);
 export function search(q) {
-  const words = norm(q).split(' ').filter(Boolean);
+  const words = norm(q).split(' ').filter(Boolean).flatMap((w) => (SHORT[w] ?? w).split(' ')), all = words.join(' ').replace(/s$/, '');
   if (!words.length) return [];
   return allEx().map((x) => {
     const t = text(x);
-    let sc = 0;
-    for (const w of words) { const v = t.n.startsWith(w) ? 5 : t.n.includes(w) ? 4 : t.a.includes(w) ? 2 : t.r.includes(w) ? 1 : 0; if (!v) return null; sc += v; }
+    let sc = t.terms.some((m) => m.replace(/s$/, '') === all) ? 12 : 0; // someone looks for a muscle
+    for (const w of words) { const v = t.n.startsWith(w) ? 9 : starts(t.n, w) ? 8 : starts(t.a, w) ? 6 : w.length > 2 && t.n.includes(w) ? 3 : w.length > 2 && t.a.includes(w) ? 2 : starts(t.r, w) ? 1 : 0; if (!v) return null; sc += v; }
     return { x, sc };
   }).filter(Boolean).sort((a, b) => b.sc - a.sc || a.x.name.localeCompare(b.x.name, 'en')).map((r) => r.x);
 }

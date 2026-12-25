@@ -105,10 +105,10 @@ m('good-morning', (-112, 10), lambda u: dict(pos=(0, .02 + .25 * (1 - u), .847 -
 HTP = V3(0, .115, 1.27)
 def ht(u):
     a = -52 - 38 * u; p = dict(pos=(0, 0, .5), rot=(a, 0, 0), spine=(6 - 6 * u, 0, 0), neck=(26, 0, 0), leg=dict(foot=(-.18, -.50, 0), toe=(-.3, -1, 0), pole=(-.4, -.6, 1)), arm=dict(hand=(-.30, -.155, .90), thumb=OVER, pole=(-1, .8, 0))); st = B0.solve(p); d = V3(0, .40, .435) - st['at']('chest', HTP); p['pos'] = tuple(np.array(p['pos']) + d); return p
-def hteq(K, st, u): K.pad((0, .56, .40), .32, 1.05, .07, Y, UP); [(K.beam((x, .56, .36), (x, .56, .03), .05), K.beam((x, .38, .025), (x, .74, .025), .05)) for x in (-.38, .38)]; c = st['at']('pelvis', (0, -.135, .885)); K.bar(c, X, plates=P45); K.cyl(c - X * .16, c + X * .16, .045, 2)
-m('hip-thrust', (-76, 10), ht, hteq, brief=True, th=-1)
-def gb(u): a = -90 - 30 * u; p = dict(pos=(0, 0, .3), rot=(a, 0, 0), spine=(4 * u, 0, 0), neck=(14 + 24 * u, 0, 0), leg=dict(foot=(-.16, -.44, 0), toe=(-.2, -1, 0), pole=(-.2, -.6, 1)), arm=dict(up=(24, -20), fore=(-.2, 0, 0) if 0 else (.2, -1, 0), el=6, pron=90, curl=.1)); st = B0.solve(p); d = V3(0, .42, .115) - st['at']('chest', (0, .0, 1.36)); p['pos'] = tuple(np.array(p['pos']) + d); return p
-m('glute-bridge', (-78, 10), gb, lambda K, st, u: MAT(K, -.62, .78), brief=True, th=-1)
+def hteq(K, st, u): K.pad((0, .56, .40), .32, 1.05, .07, Y, UP); [(K.beam((x, .56, .36), (x, .56, .03), .05), K.beam((x, .38, .025), (x, .74, .025), .05)) for x in (-.38, .38)]; c = st['at']('pelvis', (0, -.135, .885)); K.bar(c, X, plates=((.125, .06),)); K.cyl(c - X * .16, c + X * .16, .045, 2)  # small plates, big ones hide the glutes
+m('hip-thrust', (-70, 0), ht, hteq, brief=True, th=-1)
+def gb(u): a = -90 - 30 * u; p = dict(pos=(0, 0, .3), rot=(a, 0, 0), spine=(4 * u, 0, 0), neck=(14 + 24 * u, 0, 0), leg=dict(foot=(-.16, -.44, 0), toe=(-.2, -1, 0), pole=(-.2, -.6, 1)), arm=dict(hand=(-.27, -.09, .05), rel=0, thumb=(1, 0, 0), world=True, pole=(-1, 0, .3), curl=.1)); st = B0.solve(p); d = V3(0, .42, .115) - st['at']('chest', (0, .0, 1.36)); p['pos'] = tuple(np.array(p['pos']) + d); return p
+m('glute-bridge', (-66, 4), gb, lambda K, st, u: MAT(K, -.62, .78), brief=True, th=-1)
 def be(u): a = 128 - 80 * u; return dict(pos=(0, 0, .92), rot=(a, 0, 0), spine=(10 - 12 * u, 0, 0), neck=(-6, 0, 0), leg=dict(hip=(a - 46, 6, 0), knee=2, ankle=-6), arm=CROSS)
 def beq(K, st, u): d = nz(V3(0, -np.sin(np.radians(46)), np.cos(np.radians(46)))); n = V3(0, -np.cos(np.radians(46)), -np.sin(np.radians(46))); c = V3(0, 0, .92) - d * .10 + n * .15; [K.pad(c + X * q * .115, .28, .19, .08, d, -n) for q in (-1, 1)]; a = (st['legr']['A'] + st['legl']['A']) / 2; K.roller(a - n * .075 - d * -.05, X, .40, .05); f = (st['legr']['sole'] + st['legl']['sole']) / 2; K.pad(f - d * .015, .30, .44, .03, n, d, 0, .008); K.beam(c + n * .05, f + n * .12, .07); K.beam(c + n * .05, (0, c[1] - .12, .03), .07); K.beam((0, c[1] - .2, .03), (0, f[1] + .15, .03), .07); K.beam(f - d * .02, (0, f[1], .03), .06)
 m('back-ext', (-104, 10), be, beq, brief=True)
@@ -143,7 +143,7 @@ m('sl-calf', (-142, 8), slc_, lambda K, st, u: (K.box((-.05, -.12, .07), (.46, .
 def scal(u):
     p = -20 + 52 * u; t = tiptoe((-.13, -.52, .12), p, .08); k = .125 * np.sin(np.radians(p)); return dict(pos=(0, 0, .53), rot=(-4, 0, 0), leg={**t, 'pole': (-.1, -.5, 1)}, arm=dict(hand=(-.13, -.47, .72 + k), rel=0, thumb=OVER, pole=(-1, .4, -.4)))
 def scaq(K, st, u): seatpad(K, st, fy=.0); k = (st['legr']['K'] + st['legl']['K']) / 2; c = k + V3(0, .07, .115); K.pad(c, .16, .52, .09, Y, UP); K.box((0, -.55, .06), (.52, .16, .12), None, 0, .01); pv = V3(0, -.98, .50); K.beam(c + V3(0, -.04, .06), pv, .05); K.beam(pv, (0, pv[1], .03), .06); K.beam((0, -1.0, .03), (0, .1, .03), .06); q = c + (pv - c) * .45; [K.disc(q + X * s * .10 + Z * .02, X, .13, .05) for s in (-1, 1)]; g = mid(st); K.cyl(g - X * .2, g + X * .2, .016, 5); [K.tube([g + X * s * .19, c + X * s * .19], .014, 1) for s in (-1, 1)]
-m('seated-calf', (-128, 12), scal, scaq)
+m('seated-calf', (-96, 0), scal, scaq)
 def lpc(u):
     p = -20 + 52 * u; b = LP0 + LR * .80 + LU * .02 + LR * .125 * np.sin(np.radians(p)) * 1.0; c, s = np.cos(np.radians(p)), np.sin(np.radians(p)); toe = LU * c + LR * s; sole = -LR * c + LU * s; f = b - toe * .125; q = lp(1); q['leg'] = dict(foot=(-.12, f[1], f[2]), toe=tuple(toe + V3(-.08, 0, 0)), sole=tuple(sole), pole=(-.2, .5, 1), toes=max(p, 0)); q['spine'] = (0, 0, 0); return q
 m('leg-press-calf', (-76, 12), lpc, lambda K, st, u: lpress(K, st, u, (st['legr']['ball'] + st['legl']['ball']) / 2 + LU * .16))

@@ -63,9 +63,10 @@ input::placeholder{color:var(--dim);opacity:1}
 .anim.paused img{animation-play-state:paused}
 @keyframes frames{from{object-position:50% 0}to{object-position:50% 100%}}
 .anim button{position:absolute;right:6px;bottom:6px;width:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:#E6EBEE;color:#15202B}
-.anim figcaption{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 60px 10px 14px;font-size:13px}
+.anim figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:44px;padding:0 60px 10px 14px;font-size:13px}
 .anim figcaption i{width:11px;height:11px;border-radius:3px;background:#D4281F}
 .anim figcaption i.s{background:#DC978C;margin-left:8px}
+.anim figcaption small{flex-basis:100%;font-size:13px}
 .mynote{margin:0 4px;padding:8px 10px;border-left:3px solid var(--res);background:#22384A;border-radius:0 8px 8px 0;font-size:14px}
 .log{display:grid;grid-template-columns:36px minmax(62px,1fr) minmax(56px,66px) 52px 46px 48px;gap:6px 5px;align-items:center}
 .log>.h{font-size:12px;color:var(--dim);text-align:center}

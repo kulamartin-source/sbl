@@ -6,7 +6,7 @@ import { CURLS, index, share, resistance } from './levers.js';
 import { leverChart, resChart, armDrawing, tricepsChart, armBars, groupName, bars, trend } from './charts.js';
 import { DRAW } from './draw.js';
 import { esc, num, num1, plural, day, ICON, setText } from './util.js';
-import { acts, inputs, changes, picks, R, search, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast, jump, pills, effort, setName } from './ui.js';
+import { acts, inputs, changes, picks, R, search, starts, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast, jump, pills, effort, setName } from './ui.js';
 import { addToWorkout } from './v-train.js';
 import { history, records, repMax, series, SERIES } from './stats.js';
 import { thumb, player, toggle } from './anim.js';
@@ -20,7 +20,7 @@ let q = '';
 function results() {
   if (!q.trim()) return `<div class="list">${MUSCLES.map(muscleLink).join('')}</div><h2 style="padding:8px 4px 0">All exercises</h2><div class="list">${[...EXERCISES, ...S.custom.map((c) => getEx(c.id))].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(exLink).join('')}</div>`;
   const words = norm(q).split(' ').filter(Boolean);
-  const ms = MUSCLES.filter((m) => { const t = norm([m.name, m.sub, ...m.regions.map((r) => REGIONS[r]), ...m.actions.flat()].join(' ')); return words.every((w) => t.includes(w)); }), xs = search(q);
+  const ms = MUSCLES.filter((m) => { const t = norm([m.name, m.sub, ...m.regions.map((r) => REGIONS[r]), ...m.actions.flat()].join(' ')); return words.every((w) => starts(t, w)); }), xs = search(q);
   if (!ms.length && !xs.length) return '<div class="list"><p class="empty">Nothing found. Try a muscle, a fibre group or another exercise name.</p></div>';
   return `${ms.length ? `<div class="list">${ms.map(muscleLink).join('')}</div>` : ''}${xs.length ? `<div class="list">${xs.map(exLink).join('')}</div>` : ''}`;
 }

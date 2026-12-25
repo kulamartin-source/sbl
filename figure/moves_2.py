@@ -20,7 +20,7 @@ def latm(K, st, u):
     for s, q in (('r', -1), ('l', 1)): i = st['arm' + s]; K.roller(i['E'] - i['u'] * .03 + np.cross(i['u'], Y) * (.095 * (1 if np.cross(i['u'], Y)[2] * 0 + np.dot(np.cross(i['u'], Y), V3(q, 0, .4)) > 0 else -1)), nz(i['f'] * [0, 1, 1]), .16, .045); p = i['S'] + V3(0, .16, .02); K.cyl(p - Y * .04, p + Y * .04, .045, 0); K.tube([p, i['E'] + V3(q * .05, .16, 0), i['E'] + V3(q * .05, .02, 0)], .018, 1)
 m('machine-lateral', (30, 10), AB(sit(.43, -4, arm=F(16, 10, 88, (.1, -1, 0), pron=80, curl=.7)), dict(arm=F(88, 12, 88, (.1, -1, 0), pron=80, curl=.7))), latm)
 def sidebench(K, st, u): R = st['G']['chest'][0]; c = st['at']('chest', (.20, .0, 1.18)); K.pad(c + R @ X * .035, .85, .3, .07, R @ UP, R @ -X); b = st['at']('pelvis', (.05, 0, .80)); K.pad((b[0] - .02, b[1], b[2] - .10), .34, .3, .07, X, UP); K.beam(c + V3(.05, 0, -.05), (c[0] + .12, 0, .03), .06); K.beam((b[0], 0, b[2] - .12), (b[0], 0, .03), .06); K.beam((b[0] - .15, 0, .03), (c[0] + .3, 0, .03), .06); K.db(st['armr']['grip'], st['armr']['g'], .055)
-m('incline-lateral', (168, 8), AB(dict(pos=(-.10, .0, .60), rot=(0, 42, 0), neck=(0, -14, 0), legr=dict(foot=(-.52, -.05, 0), toe=(-.4, -1, 0), pole=(-.6, -1, .3)), legl=dict(foot=(.02, -.40, 0), toe=(-.1, -1, 0), pole=(-.2, -1, .5)), arml=dict(up=(40, 80), fore=(1, -.3, 0), el=60, pron=60, curl=.4), armr=F(4, 40, 10, (0, -1, 0), pron=75)), dict(armr=F(92, 5, 10, (0, -1, 0), pron=75))), sidebench)
+m('incline-lateral', (-22, 24), AB(dict(pos=(-.10, .0, .60), rot=(0, 42, 0), neck=(0, -14, 0), legr=dict(foot=(-.52, -.05, 0), toe=(-.4, -1, 0), pole=(-.6, -1, .3)), legl=dict(foot=(.02, -.40, 0), toe=(-.1, -1, 0), pole=(-.2, -1, .5)), arml=dict(up=(40, 80), fore=(1, -.3, 0), el=60, pron=60, curl=.4), armr=F(4, 40, 10, (0, -1, 0), pron=75)), dict(armr=F(92, 5, 10, (0, -1, 0), pron=75))), sidebench)
 def lu(K, st, u): [K.plate(st['arm' + s]['grip'] + st['arm' + s]['fw'] * .06, st['arm' + s]['n'], .10, .03) for s in 'rl']
 m('lu-raise', (22, 8), AB(stand(arm=F(12, 25, 10, (0, -1, 0), pron=75, curl=.7)), dict(arm=F(168, 25, 8, (0, -1, 0), pron=20, curl=.7))), lu)
 # overhead presses
@@ -76,7 +76,7 @@ def flyp(a, b, lean=12): return AB(stand(bend=.03, y=.06, rot=(lean, 0, 0), arm=
 FT = [(-.85, .1, 1.1), (.85, .1, 1.1)]
 m('cable-fly', (-24, 12), flyp(F(80, 4, 26, (0, -1, 0), thumb=UPT), F(80, 96, 16, (1, 0, 0), thumb=UPT)), fly(1.32), fit=FT)
 m('low-high-fly', (-24, 12), flyp(F(34, 0, 22, (0, -1, 0), thumb=(-.6, -.6, .3)), F(98, 98, 18, (1, 0, .2), thumb=(-1, 0, .2)), 6), fly(.25), fit=[(-.85, .1, .5), (.85, .1, .5)])
-m('high-low-fly', (-24, 12), flyp(F(104, 0, 26, (0, -1, -.2), thumb=(.3, -.4, 1)), F(42, 100, 14, (1, -.2, 0), thumb=(1, -.6, .3)), 18), fly(1.95), fit=[(-.85, .1, 1.7), (.85, .1, 1.7)])
+m('high-low-fly', (-24, -10), flyp(F(104, 0, 26, (0, -1, -.2), thumb=(.3, -.4, 1)), F(42, 100, 14, (1, -.2, 0), thumb=(1, -.6, .3)), 18), fly(1.95), fit=[(-.85, .1, 1.7), (.85, .1, 1.7)])
 PA = V3(-1.1, .25, 1.35)
 m('press-around', (-14, 12), AB(stand(bend=.03, y=.06, rot=(8, 0, 0), spine=(0, 0, -6), arml=ONHIP, armr=H(.46, -.10, 1.27, UPT, (-1, .5, -.6)), **SPL), dict(spine=(0, 0, 8), armr=H(-.20, -.50, 1.28, UPT, (-1, -.1, -.4)))), lambda K, st, u: (K.handle(st['armr']['grip'], st['armr']['g'], PA), K.tower(PA, (1, 0, 0))), fit=[(-.85, .1, 1.3)])
 DZ = 1.10
@@ -86,4 +86,4 @@ def push(u, x=.33, z0=.17, dz=.30):
     s = np.radians(6 + 15 * u); f = V3(0, .98, .10); d = V3(0, -np.cos(s), np.sin(s)); return dict(pos=tuple(f + d * .80), rot=(90 - np.degrees(s), 0, 0), spine=(-2, 0, 0), neck=(-10, 0, 0), leg=dict(hip=(0, 4, 4), knee=0, ankle=10, toes=45), arm=dict(hand=(-x, -.32, .02), thumb=(1, -.25, 0), pole=(-1, .7, .3), rel=0, curl=.04, we=-80))
 m('push-up', (-48, 5), lambda u: push(u), None)
 def scap(u): p = push(1, .20); p['arm'].update(sc=(0, -16 + 34 * u, 0), pole=(-.6, 1, 0)); y, z = p['pos'][1:]; p['pos'] = (0, y, z - .02 + .035 * u); p['spine'] = (-6 + 14 * u, 0, 0); return p
-m('serratus-press', (-70, 8), scap, None)
+m('serratus-press', (-112, 0), scap, None, focus=('chest', (0, -.05, 1.22), 1.25))

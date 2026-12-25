@@ -30,10 +30,10 @@ def rcr(u): t = 44 * u; p = dict(rot=(-90 - t, 0, 0), spine=(t, 0, 0), neck=(10,
 m('reverse-crunch', (-80, 12), rcr, lambda K, st, u: MAT(K, -.75, .80))
 def abw(u):
     L, t = 58 + 27 * u, 50 * u; p = kneel(L, L - t, 90 - t, spine=(26 - 22 * u, 0, 0), neck=(-18, 0, 0)); p.pop('arm'); p['arm'] = REST; S = B0.solve(p)['armr']['S']; dz = S[2] - .10; dy = np.sqrt(max(.585 ** 2 - dz * dz - .08 ** 2, 0)); p['arm'] = dict(hand=(-.10, S[1] - dy, .10), thumb=OVER, pole=(-1, .4, .2), rel=0); return p
-def abq(K, st, u): c = mid(st); K.cyl(c - X * .17, c + X * .17, .015, 5); K.disc(c, X, .10, .045); K.box((0, .15, -.008), (.5, .75, .025), None, 5, .008)
-m('ab-wheel', (-78, 10), abw, abq)
+def abq(K, st, u): c = mid(st); K.cyl(c - X * .17, c + X * .17, .015, 5); K.disc(c, X, .10, .045)
+m('ab-wheel', (-62, -14), abw, abq)  # from below, a mat would hide the abs
 def plk(u): s = np.radians(9.5 + 1.1 * u); f = V3(0, .98, .10); d = V3(0, -np.cos(s), np.sin(s)); return dict(pos=tuple(f + d * .80), rot=(90 - np.degrees(s), 0, 0), spine=(2 + 3 * u, 0, 0), neck=(-6, 0, 0), leg=dict(hip=(0, 4, 4), knee=0, ankle=10, toes=45), arm=dict(up=(82, 86), fore=(.25, 0, 1), el=94, pron=88, curl=.8))
-m('plank', (-68, 10), plk, lambda K, st, u: MAT(K, -.95, 1.12), th=-1)
+m('plank', (-58, -16), plk, None, th=-1)  # from below, a mat would hide the abs
 def spl(u): t = 1 - u; return plant(dict(rot=(0, 78 + 7 * t, 0), spine=(0, -24 * t, 0), neck=(0, -4 + 6 * t, 0), legr=dict(hip=(0, -5, 0), knee=2, ankle=8), legl=dict(hip=(4, -4, 0), knee=2, ankle=8), arml=dict(up=(78 + 17 * t, 14), fore=(0, -1, 0), el=90, pron=90, curl=.6), armr=ONHIP), lambda st: st['arml']['S'], (.50, 0, .335))
 m('side-plank', (6, 12), spl, lambda K, st, u: K.box((-.10, -.12, -.008), (1.95, .82, .025), None, 5, .008), th=-1)
 WC = V3(-1.05, -.15, 1.98)

@@ -7,6 +7,8 @@ document.documentElement.style.setProperty('--thumbs', `url("${new URL(THUMBS, d
 document.documentElement.style.setProperty('--frames', FRAMES);
 export { MB };
 
+// Muscles no camera can see.
+const HIDDEN = { 'int-rotation': 'The main muscle, the subscapularis, is hidden under the shoulder blade.' };
 // A custom exercise shows the library exercise it is based on.
 export const picOf = (x) => (MEDIA[x.id] ? x.id : MEDIA[x.base] ? x.base : null);
 const url = (id) => new URL(`anim/${id}.webp?v=${MEDIA[id][1]}`, document.baseURI).href;
@@ -22,7 +24,7 @@ export function player(x) {
   const id = picOf(x);
   if (!id) return '';
   const [h, , loop] = MEDIA[id], on = !still();
-  return `<figure class="anim${on ? ' run' : ''}"><img src="${url(id)}" alt="Animation of ${esc(x.name)}, working muscles in red" width="480" height="${h}" class="${loop ? 'loop' : ''}" style="aspect-ratio:480/${h}${loop ? `;--dur:${loop}s` : ''}">${button(on)}<figcaption><i></i>Main muscles<i class="s"></i>Helping</figcaption></figure>`;
+  return `<figure class="anim${on ? ' run' : ''}"><img src="${url(id)}" alt="Animation of ${esc(x.name)}, working muscles in red" width="480" height="${h}" class="${loop ? 'loop' : ''}" style="aspect-ratio:480/${h}${loop ? `;--dur:${loop}s` : ''}">${button(on)}<figcaption><i></i>Main muscles<i class="s"></i>Helping${HIDDEN[id] ? `<small>${HIDDEN[id]}</small>` : ''}</figcaption></figure>`;
 }
 export function toggle(b) {
   const f = b.closest('.anim'), on = !f.classList.contains('run') || f.classList.contains('paused');
