@@ -9,8 +9,8 @@ All data stays on the phone (IndexedDB). Backup and restore are in Progress.
 
 ## What it does
 - **Workout:** routines, sets with RIR or RPE, last weights filled in, warm-up, drop and failure sets, supersets, plate calculator, notes, new records announced right away, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
-- **Learning:** 19 muscles by fibre group, 165 exercises with an animation, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
-- **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review, Hevy import, backup.
+- **Learning:** 19 muscles by fibre group, 165 exercises with an animation, a body map to tap, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
+- **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review, Hevy import, backup.
 
 ## Files
 - `js/levers.js` measured leverage and what is computed from it, `js/muscles.js` muscle pages and sources, `js/exercises.js` exercise library, `js/draw.js` drawings
@@ -27,3 +27,4 @@ Every exercise has a strip of 16 frames in `anim/`, rendered in Blender from the
 - `figure/moves_1.py` to `moves_5.py` hold the poses, one entry per exercise
 - Render one exercise: `blender -b -Y --factory-startup --python figure/render.py -- <full path to figure/work> <full path to figure/work/out> face-pull 16 480`
 - Pack it for the app: `python figure/pack.py face-pull` (without a name packs all)
+- `figure/map.py` renders the body map (`anim/body.webp`, `anim/body-id.webp`, `js/bodymap.js`), the app tints it in `js/body.js`

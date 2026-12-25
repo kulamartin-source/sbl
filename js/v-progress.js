@@ -6,6 +6,7 @@ import { trend } from './charts.js';
 import { parseHevy, plan, routinesFrom } from './hevy.js';
 import { esc, num, num1, plural, day, ICON, setText } from './util.js';
 import { acts, changes, picks, R, dialog, ask, toast, go, regionOptions, jump, pills, effort } from './ui.js';
+import { setsMap } from './body.js';
 import { activityCard, calendarCard, bodyCard, yearCard } from './v-stats.js';
 import { importButton } from './v-train.js';
 import { keepAll, kept, total, MB } from './anim.js';
@@ -18,7 +19,7 @@ function volumeCard() {
   const title = week === 0 ? 'This week' : week === -1 ? 'Last week' : `${day(from)} to ${day(to - 1)}`;
   const groups = MUSCLES.map((m) => [m, m.regions.filter((r) => v[r])]).filter((g) => g[1].length), none = MUSCLES.filter((m) => m.regions.every((r) => !v[r]));
   return `<section class="card" id="p-sets" data-spy tabindex="-1"><h2>Sets per muscle</h2><div class="week"><button data-act="week" data-a="-1" aria-label="Previous week">${ICON.back}</button><strong>${title}</strong><button data-act="week" data-a="1" aria-label="Next week"${week < 0 ? '' : ' disabled'}>${ICON.next}</button></div>
-${groups.length ? `<div class="bars">${groups.map(([m, rs]) => `${m.regions.length > 1 ? `<h3>${m.name}</h3>` : ''}${rs.map((r) => `<a href="#/muscle/${m.id}">${REGIONS[r]}</a><div class="bar"><i style="width:${w(v[r])}"></i>${four[r] ? `<b class="avg" style="left:${w(four[r] / 4)}"></b>` : ''}<span>${num(v[r])}</span></div>`).join('')}`).join('')}</div><p class="small">The vertical mark is your average from the four weeks before. A direct set counts in full, a set where the muscle only helps counts as half. <a href="${SOURCES.pelland[1]}" target="_blank" rel="noopener">Pelland 2026</a></p>${none.length ? `<p class="soft">No sets: ${none.map((m) => `<a href="#/muscle/${m.id}">${m.name.toLowerCase()}</a>`).join(', ')}</p>` : ''}` : '<p class="soft">No finished workout in this week.</p>'}</section>`;
+${groups.length ? `${setsMap(v, [5, 10])}<div class="bars">${groups.map(([m, rs]) => `${m.regions.length > 1 ? `<h3>${m.name}</h3>` : ''}${rs.map((r) => `<a href="#/muscle/${m.id}">${REGIONS[r]}</a><div class="bar"><i style="width:${w(v[r])}"></i>${four[r] ? `<b class="avg" style="left:${w(four[r] / 4)}"></b>` : ''}<span>${num(v[r])}</span></div>`).join('')}`).join('')}</div><p class="small">The vertical mark is your average from the four weeks before. A direct set counts in full, a set where the muscle only helps counts as half. <a href="${SOURCES.pelland[1]}" target="_blank" rel="noopener">Pelland 2026</a></p>${none.length ? `<p class="soft">No sets: ${none.map((m) => `<a href="#/muscle/${m.id}">${m.name.toLowerCase()}</a>`).join(', ')}</p>` : ''}` : '<p class="soft">No finished workout in this week.</p>'}</section>`;
 }
 function trendCard() {
   const cnt = new Map(), since = Date.now() - 84 * 86400000;

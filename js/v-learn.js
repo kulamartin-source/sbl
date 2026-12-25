@@ -10,6 +10,7 @@ import { acts, inputs, changes, picks, R, search, starts, targets, regionOptions
 import { addToWorkout } from './v-train.js';
 import { history, records, repMax, series, SERIES } from './stats.js';
 import { thumb, player, toggle } from './anim.js';
+import { fibreMap } from './body.js';
 
 const pct = (v) => Math.round(v * 100) + ' %';
 const exLink = (x) => `<a href="#/exercise/${esc(x.id)}">${thumb(x)}${exText(x)}${chevron}</a>`;
@@ -18,7 +19,7 @@ const muscleLink = (m) => `<a href="#/muscle/${m.id}"><span><b>${m.name}</b><spa
 /* ---------- overview ---------- */
 let q = '';
 function results() {
-  if (!q.trim()) return `<div class="list">${MUSCLES.map(muscleLink).join('')}</div><h2 style="padding:8px 4px 0">All exercises</h2><div class="list">${[...EXERCISES, ...S.custom.map((c) => getEx(c.id))].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(exLink).join('')}</div>`;
+  if (!q.trim()) return `<section class="card"><h2>Tap a muscle</h2><body-map tap aria-label="Body from the front and back, the same muscles are in the list below"></body-map></section><div class="list">${MUSCLES.map(muscleLink).join('')}</div><h2 style="padding:8px 4px 0">All exercises</h2><div class="list">${[...EXERCISES, ...S.custom.map((c) => getEx(c.id))].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(exLink).join('')}</div>`;
   const words = norm(q).split(' ').filter(Boolean);
   const ms = MUSCLES.filter((m) => { const t = norm([m.name, m.sub, ...m.regions.map((r) => REGIONS[r]), ...m.actions.flat()].join(' ')); return words.every((w) => starts(t, w)); }), xs = search(q);
   if (!ms.length && !xs.length) return '<div class="list"><p class="empty">Nothing found. Try a muscle, a fibre group or another exercise name.</p></div>';
@@ -68,7 +69,7 @@ export function muscle(id) {
   const best = new Set(m.fibres.flatMap((f) => f[2])), more = [...EXERCISES, ...S.custom.map((c) => getEx(c.id))].filter((x) => !best.has(x.id) && x.p.some((r) => m.regions.includes(r)));
   return `<header class="top"><div><a class="back" href="#/learning" data-act="back">${ICON.back}Back</a><h1>${m.name}</h1></div></header>
 <section class="card"><h2>${MANY.has(id) ? 'What they do' : 'What it does'}</h2>${m.lead ? `<p class="soft">${esc(m.lead)}</p>` : ''}<dl class="facts">${m.actions.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>
-<section class="card"><h2>${MANY.has(id) ? 'How to isolate them' : 'How to isolate it'}</h2>${m.fibres.map(([r, act, xs]) => `<div class="fib"><h3>${REGIONS[r]}</h3><p class="small">${esc(act)}</p><div class="chips">${xs.map((x) => `<a href="#/exercise/${x}">${esc(getEx(x).name)}</a>`).join('')}</div></div>`).join('')}<p class="small">The first choice is light.</p></section>
+<section class="card"><h2>${MANY.has(id) ? 'How to isolate them' : 'How to isolate it'}</h2>${m.fibres.map(([r, act, xs]) => `<div class="fib">${fibreMap(r, m.regions, REGIONS[r])}<h3>${REGIONS[r]}</h3><p class="small">${esc(act)}</p><div class="chips">${xs.map((x) => `<a href="#/exercise/${x}">${esc(getEx(x).name)}</a>`).join('')}</div></div>`).join('')}<p class="small">The first choice is light.</p></section>
 ${m.charts.map(chart).join('')}
 ${m.verdict ? verdict(m.verdict()) : ''}
 ${m.extra ? `<section class="card"><h2>${esc(m.extra[0])}</h2><p class="soft">${esc(m.extra[1])}</p></section>` : ''}

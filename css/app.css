@@ -102,7 +102,14 @@ nav a[aria-current]{font-weight:700;color:var(--hot)}
 .lab2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(104px,1fr);align-items:center;gap:8px;font-size:13px;color:var(--soft)}
 .lab2 strong{display:block;font-size:26px;line-height:1.1;font-weight:750;color:var(--text)}
 input[type=range]{padding:0;background:none;min-height:44px;accent-color:var(--hot)}
-.fib{display:flex;flex-direction:column;gap:2px}
+body-map{display:block;width:100%}
+body-map canvas{display:block;width:100%;height:100%}
+body-map[tap] canvas{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mapkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px;color:var(--soft)}
+.mapkey i{width:11px;height:11px;border-radius:3px;margin-left:8px}.mapkey i:first-child{margin-left:0}
+.fib{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 12px;align-content:start}
+.fib:has(body-map){grid-template-columns:minmax(0,1fr) 112px;grid-template-rows:auto auto 1fr}
+.fib body-map{grid-column:2;grid-row:1/4;align-self:start}.fib:has(body-map)>:not(body-map){grid-column:1}
 .fib+.fib{border-top:1px solid var(--line);padding-top:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border-radius:9px;background:var(--field);color:var(--text);text-decoration:none;font-weight:600;font-size:14px}

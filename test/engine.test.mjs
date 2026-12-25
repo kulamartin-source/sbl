@@ -8,6 +8,7 @@ import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase } fro
 import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage } from '../js/stats.js';
 import { trend, columns } from '../js/charts.js';
 import { MEDIA } from '../js/media.js';
+import { KEYS, BOX, W, H } from '../js/bodymap.js';
 import { existsSync, readFileSync } from 'node:fs';
 
 test('library: links, fibres and texts fit', () => {
@@ -171,4 +172,11 @@ test('plates', () => {
   assert.deepEqual(plates(22.5, 20), { side: [1.25], rest: 0 });
   assert.deepEqual(plates(61, 20), { side: [20], rest: 1 });
   assert.equal(plates(15, 20).rest, -5); assert.deepEqual(plates(20, 20).side, []);
+});
+
+test('body map knows every muscle that can be seen', () => {
+  const hidden = ['rhomb', 'ham-short']; // under the middle traps and the long hamstrings
+  assert.deepEqual(Object.keys(REGIONS).filter((r) => !KEYS.includes(r)).sort(), hidden.sort());
+  KEYS.forEach((k) => { const [side, l, t, r, b] = BOX[k]; assert.ok(REGIONS[k] && (side === 0 || side === 1) && l < r && t < b && r < W && b < H, k); });
+  ['anim/body.webp', 'anim/body-id.webp'].forEach((f) => assert.ok(existsSync(new URL('../' + f, import.meta.url))));
 });

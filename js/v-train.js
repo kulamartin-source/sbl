@@ -2,7 +2,8 @@
 import { S, save, putWorkouts, delWorkout, getEx, last } from './store.js';
 import { esc, num, num1, parseNum, plural, sets as nSets, day, date, clock, duration, uid, ICON, setText } from './util.js';
 import { acts, inputs, changes, R, go, ask, toast, dialog, pickExercise, targets, gripLine, chevron, effort, setName } from './ui.js';
-import { best, plates, tonnage, allSets } from './stats.js';
+import { best, plates, tonnage, allSets, volume } from './stats.js';
+import { setsMap } from './body.js';
 import { toRoutine } from './hevy.js';
 import { thumb } from './anim.js';
 
@@ -218,6 +219,7 @@ ${w.ex.map((e, i) => {
     let no = 0;
     return `<section class="card${e.ss || w.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !w.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead" style="padding:0">${thumb(x)}<div><h2>${esc(x.name)}</h2></div><a href="#/exercise/${esc(e.id)}">Details</a></div>${b && old && b.v > old.v + 0.05 ? `<p class="pr">Best estimated 1RM so far: ${num1(b.v)} kg, before ${num1(old.v)} kg</p>` : ''}${e.note ? `<p class="soft">${esc(e.note)}</p>` : ''}<table class="hist">${e.sets.map((s) => { if (!s.warm) no++; return `<tr><td>${setName(s, no)}</td><td>${effort(s)}</td><td>${setText(s)}</td></tr>`; }).join('')}</table></section>`;
   }).join('')}
+${n ? `<section class="card"><h2>Muscles worked</h2>${setsMap(volume([w], w.start, w.start + 1, getEx), [3, 6])}<p class="small">Sets in this workout, a set where the muscle only helps counts as half.</p></section>` : ''}
 <button class="primary" data-act="repeat" data-a="${esc(w.id)}">Repeat workout</button>
 <div class="row"><button class="second" data-act="saveRoutine" data-a="${esc(w.id)}">${r ? 'Overwrite routine ' + esc(r.name) : 'Save as routine'}</button><button class="second" data-act="editWorkout" data-a="${esc(w.id)}">Edit log</button></div>
 <button class="danger" data-act="delWorkout" data-a="${esc(w.id)}">Delete workout</button>`;

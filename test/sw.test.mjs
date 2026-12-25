@@ -30,6 +30,7 @@ test('the app and saved animations work without a signal', async () => {
   assert.match((await w.get('?x=1', 'navigate')).body, /sbl\/$/);
   assert.match((await w.get('js/app.js')).body, /app\.js/);
   assert.match((await w.get('anim/thumbs.webp?v=abc')).body, /thumbs/, 'the atlas belongs to the app');
+  assert.match((await w.get('anim/body-id.webp')).body, /body-id/);
   assert.match((await w.get('anim/face-pull.webp?v=1')).body, /face-pull/);
   assert.equal(w.log.length, 0, 'nothing went to the network');
   await assert.rejects(w.get('anim/squat.webp?v=1'), 'an animation nobody saved is missing');
