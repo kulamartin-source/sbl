@@ -3,9 +3,9 @@ import { EXERCISES } from './exercises.js';
 import { rebase } from './hevy.js';
 
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
-// body: [{d: '2026-12-26', weight, waist, …}] newest first. effort: rir or rpe, sets always store reps in reserve. bars, rests, goals: bar weight, seconds of rest and [lowest, highest] reps per exercise. saved: when the last backup was made and until when the reminder keeps quiet.
-export const S = { workouts: [], routines: [], custom: [], notes: {}, active: null, rest: 180, body: [], effort: 'rir', bars: {}, rests: {}, goals: {}, saved: { at: 0, later: 0 } };
-const KV = ['routines', 'custom', 'notes', 'active', 'rest', 'body', 'effort', 'bars', 'rests', 'goals', 'saved'];
+// body: [{d: '2026-12-26', weight, waist, …}] newest first. effort: rir or rpe, sets always store reps in reserve. bars, rests, goals: bar weight, seconds of rest and [lowest, highest] reps per exercise. A goal can also be 'auto' or 'off', autoGoal is what the others get. saved: when the last backup was made and until when the reminder keeps quiet. plan: choices in the routine builder.
+export const S = { workouts: [], routines: [], custom: [], notes: {}, active: null, rest: 180, body: [], effort: 'rir', bars: {}, rests: {}, goals: {}, autoGoal: true, plan: null, saved: { at: 0, later: 0 } };
+const KV = ['routines', 'custom', 'notes', 'active', 'rest', 'body', 'effort', 'bars', 'rests', 'goals', 'autoGoal', 'plan', 'saved'];
 let db;
 
 const req = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -55,11 +55,11 @@ export function replaceAll(data) {
   KV.forEach((k) => tx.objectStore('kv').put(S[k], k));
   return guard(done(tx));
 }
-export const backup = () => ({ app: 'paka', v: 1, exported: new Date().toISOString(), workouts: S.workouts, routines: S.routines, custom: S.custom, notes: S.notes, rest: S.rest, body: S.body, effort: S.effort, bars: S.bars, rests: S.rests, goals: S.goals });
+export const backup = () => ({ app: 'paka', v: 1, exported: new Date().toISOString(), workouts: S.workouts, routines: S.routines, custom: S.custom, notes: S.notes, rest: S.rest, body: S.body, effort: S.effort, bars: S.bars, rests: S.rests, goals: S.goals, autoGoal: S.autoGoal, plan: S.plan });
 export function checkBackup(d) {
   if (!d || d.app !== 'paka' || !Array.isArray(d.workouts)) throw new Error('This is not a Páka backup.');
   if (!d.workouts.every((w) => w && w.id && Number.isFinite(w.start) && Array.isArray(w.ex))) throw new Error('The backup is damaged, some workouts cannot be read.');
-  return { workouts: d.workouts, routines: d.routines ?? [], custom: d.custom ?? [], notes: d.notes ?? {}, rest: d.rest ?? 180, body: Array.isArray(d.body) ? d.body.filter((b) => /^\d{4}-\d\d-\d\d$/.test(b?.d)) : [], effort: d.effort === 'rpe' ? 'rpe' : 'rir', bars: d.bars ?? {}, rests: d.rests ?? {}, goals: d.goals ?? {}, saved: { at: Date.parse(d.exported) || 0, later: 0 } };
+  return { workouts: d.workouts, routines: d.routines ?? [], custom: d.custom ?? [], notes: d.notes ?? {}, rest: d.rest ?? 180, body: Array.isArray(d.body) ? d.body.filter((b) => /^\d{4}-\d\d-\d\d$/.test(b?.d)) : [], effort: d.effort === 'rpe' ? 'rpe' : 'rir', bars: d.bars ?? {}, rests: d.rests ?? {}, goals: d.goals ?? {}, autoGoal: d.autoGoal !== false, plan: d.plan ?? null, saved: { at: Date.parse(d.exported) || 0, later: 0 } };
 }
 
 // Workouts logged here since the last backup. Those from Hevy can be imported again.

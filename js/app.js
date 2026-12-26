@@ -4,14 +4,15 @@ import { ICON } from './util.js';
 import { acts, inputs, changes, R, toast, chartPointer, spy } from './ui.js';
 import { home, historyList, detail, routine, restBar } from './v-train.js';
 import { learn, muscle, exercise } from './v-learn.js';
-import { progress } from './v-progress.js';
+import { progress, settings } from './v-progress.js';
+import { builder } from './v-build.js';
 import { year } from './v-stats.js';
 import { keep, picOf } from './anim.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = () => (location.hash.slice(2) || '').split('/').map(decodeURIComponent);
-const ROUTES = { '': home, history: historyList, t: detail, r: routine, learning: learn, muscle, exercise, progress, year };
-const TAB = { learning: 'learning', muscle: 'learning', exercise: 'learning', progress: 'progress', year: 'progress' };
+const ROUTES = { '': home, history: historyList, t: detail, r: routine, learning: learn, muscle, exercise, progress, year, settings, build: builder };
+const TAB = { learning: 'learning', muscle: 'learning', exercise: 'learning', progress: 'progress', year: 'progress', settings: 'progress' };
 const scrolls = {};
 let shown = null, steps = 0;
 

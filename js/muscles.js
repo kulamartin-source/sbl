@@ -17,6 +17,13 @@ export const SOURCES = {
   plotkin: ['Plotkin 2023, squat and hip thrust', DOI('10.3389/fphys.2023.1279170')],
   chaves: ['Chaves 2020, flat and incline bench', DOI('10.70252/FDNB1158')],
   pelland: ['Pelland 2026, volume and growth', DOI('10.1007/s40279-025-02344-w')],
+  refalo: ['Refalo 2023, fatigue after sets to failure, 1 and 3 reps in reserve', DOI('10.1186/s40798-023-00554-y')],
+  moran: ['Morán-Navarro 2017, recovery after training to failure', DOI('10.1007/s00421-017-3725-7')],
+  robinson: ['Robinson 2024, distance from failure and growth', DOI('10.1007/s40279-024-02069-2')],
+  refaloGrow: ['Refalo 2024, failure against 1 to 2 reps in reserve', DOI('10.1080/02640414.2024.2321021')],
+  remmert: ['Remmert 2026, sets in one workout', DOI('10.1007/s40279-026-02590-6')],
+  schoenfeld: ['Schoenfeld 2019, training frequency and growth', DOI('10.1080/02640414.2018.1555906')],
+  nunes: ['Nunes 2021, order of exercises', DOI('10.1080/17461391.2020.1733672')],
 };
 
 export const REGIONS = {

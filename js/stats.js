@@ -47,6 +47,12 @@ export function advice(sets, [lo, hi]) {
   const l = work(sets).filter((s) => s.t !== 'd' && s.reps > 0).map((s) => s.reps);
   return !l.length ? '' : l.every((r) => r >= hi) ? 'up' : l[0] < lo ? 'down' : 'reps';
 }
+// Automatic goal: one rep more than the best set with this weight. A set with more weight and as many reps counts too.
+export function autoGoal(sets, kg) {
+  let m = null;
+  for (const s of work(sets)) if (s.reps > 0 && (s.kg || 0) >= kg && (!m || s.reps > m.reps || (s.reps === m.reps && (s.kg || 0) < m.kg))) m = { reps: s.reps, kg: s.kg || 0 };
+  return m && { goal: Math.floor(m.reps) + 1, best: m.reps, at: m.kg };
+}
 // Warm-up sets by share of the working weight. Rounded to what can be loaded, never lighter than the empty bar, steps that end up the same are left out.
 const WARM = { 1: [[0.6, 6]], 2: [[0.5, 8], [0.75, 4]], 3: [[0.5, 8], [0.7, 4], [0.85, 2]] };
 export function warmups(kg, n, bar = 0) {

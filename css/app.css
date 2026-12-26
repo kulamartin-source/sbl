@@ -171,6 +171,37 @@ svg[data-on]{touch-action:pan-y}
 .sslab{padding:0 4px;font-size:13px;font-weight:650;color:var(--res)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .two label{font-size:14px;font-weight:600;min-width:0}
+/* settings and plan builder */
+.gear{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 13px;border-radius:9px;background:var(--card);color:var(--text);font-size:14px;font-weight:650;text-decoration:none}
+.cta{flex-direction:row;align-items:center;justify-content:space-between;color:var(--text);text-decoration:none}
+.cta b{display:block;font-size:18px}.cta span span{font-size:14px;color:var(--soft)}
+.btn{display:grid;place-items:center;text-decoration:none}
+.fx{padding:0 4px;font-size:14px;font-weight:600;color:var(--soft)}
+.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.setfx{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;font-weight:650}
+.days .pills{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.days .pills button{padding:0;min-width:0}
+.pick.split{flex-direction:column;align-items:stretch;gap:10px;padding:12px}
+.sphead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.strip{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px!important}
+.strip i{font-style:normal;color:var(--dim)}
+.strip span{display:block;padding:5px 0;border-radius:6px;font-size:12px!important;color:var(--dim)!important}
+.strip .on{background:var(--card);color:var(--text)!important;font-weight:650!important}
+.order>div{display:flex;align-items:center;gap:2px;padding-right:6px;background:var(--card)}
+.order label{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 0 8px 16px;cursor:pointer}
+.order input{flex:none;width:24px;min-height:24px;height:24px;margin:0;padding:0;accent-color:var(--hot)}
+.order button{flex:none;width:44px;min-height:48px;padding:0;display:grid;place-items:center}
+.order .grab{touch-action:none;cursor:grab}
+.order .off b{color:var(--dim);text-decoration:line-through}
+.order .drag{position:relative;z-index:1;background:var(--field);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.day{gap:10px}.ghead2{padding:14px 4px 0}
+.day h3{font-size:16px}
+.slot{padding:14px 12px 12px}.slot .exhead{align-items:center;gap:6px}.slot .exhead button{flex:none;font-size:14px;padding:0 12px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border:2px solid var(--field);border-radius:11px;background:var(--field);font-size:13px;font-weight:600;line-height:1.25;text-align:center;min-width:0}
+.opt[aria-pressed=true]{border-color:var(--hot)}
+.opt span:not(.th){overflow-wrap:anywhere}
+.opt em{margin-top:auto;font-style:normal;font-size:12px;font-weight:700;color:var(--hot)}
+.leftrow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}.leftrow b{color:var(--text)}.leftrow button{flex:none;font-size:14px}
 /* dialogs */
 dialog{color:var(--text);background:var(--card);border:0;border-radius:18px;padding:20px;width:min(440px,calc(100vw - 32px));max-height:85dvh;overflow:auto}
 dialog:modal{overscroll-behavior:contain}

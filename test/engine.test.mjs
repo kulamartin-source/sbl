@@ -5,12 +5,13 @@ import { MUSCLES, REGIONS, SOURCES, elbowVerdict, muscleOf } from '../js/muscles
 import { CURLS, ELBOW, index, share, arm, resistance } from '../js/levers.js';
 import { DRAW } from '../js/draw.js';
 import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase } from '../js/hevy.js';
-import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups } from '../js/stats.js';
+import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups, autoGoal } from '../js/stats.js';
 import { trend, columns } from '../js/charts.js';
 import { MEDIA } from '../js/media.js';
 import { KEYS, BOX, W, H } from '../js/bodymap.js';
 import { parseNum, plain } from '../js/util.js';
-import { S, checkBackup, unsaved } from '../js/store.js';
+import { S, checkBackup, unsaved, getEx } from '../js/store.js';
+import { GROUPS, SPLITS, DAYS, ORDER, offers, calendar, recommend, effortFor, fxAt, tidy, build, overlap } from '../js/builder.js';
 import { existsSync, readFileSync } from 'node:fs';
 
 test('library: links, fibres and texts fit', () => {
@@ -227,4 +228,65 @@ test('double progression', () => {
   assert.equal(advice(l(5, 5, 4), [6, 10]), 'down');
   assert.equal(advice([{ kg: 20, reps: 5, warm: true }, ...l(10, 10), { kg: 30, reps: 4, t: 'd' }], [6, 10]), 'up', 'warm-ups and drop sets do not count');
   assert.equal(advice([], [6, 10]), '');
+});
+
+const contacts = (l) => l.slice(1).filter((o, i) => overlap(l[i].x, o.x)).length;
+test('plan builder: splits from 2 to 3.5 times a week, the most frequent first', () => {
+  const ids = (d) => offers(d).map((o) => `${o.id} ${Math.round(o.f * 10) / 10}`);
+  assert.deepEqual(ids(2), ['full 2']); assert.deepEqual(ids(3), ['full 3']); assert.deepEqual(ids(3.5), ['full 3.5']);
+  assert.deepEqual(ids(4), ['ap 2', 'ul 2']); assert.deepEqual(ids(6), ['ap 3', 'ul 3', 'ppl 2']);
+  for (const d of DAYS) for (const o of offers(d)) {
+    assert.ok(o.f >= 2 && o.f <= 3.5);
+    assert.equal(calendar(d, o.id).filter(Boolean).length, d * 2, `${d} ${o.id}`);
+  }
+});
+
+test('plan builder: every option exists and trains its fibres directly', () => {
+  assert.equal(new Set(GROUPS.map((g) => g.id)).size, GROUPS.length);
+  for (const g of GROUPS) for (const s of g.slots) for (const id of s.opts) { const x = getEx(id); assert.ok(!x.missing && x.p.includes(s.r), `${s.id}: ${id}`); }
+  const covered = new Set(GROUPS.flatMap((g) => g.slots).flatMap((s) => { const x = getEx(s.opts[0]); return [...x.p, ...x.s]; }));
+  for (const r of Object.keys(REGIONS)) if (EXERCISES.some((e) => e.p.includes(r))) assert.ok(covered.has(r), r + ' is not in the plan');
+});
+
+test('plan builder: workouts follow the choices', () => {
+  for (const d of DAYS) for (const o of offers(d)) for (const arms of ['front', 'work']) for (const len of [60, 90, 0]) {
+    const c = tidy({ days: d, split: o.id, arms, len, off: ['tib', 'glutes'] }), ws = build(c, getEx), tag = `${d} ${o.id} ${arms} ${len}`;
+    assert.equal(ws.length, SPLITS[o.id][1].length);
+    for (const w of ws) {
+      const pos = (id) => w.items.findIndex((x) => x.s.id === id);
+      assert.ok(w.items.length && new Set(w.items.map((x) => x.id)).size === w.items.length, tag);
+      assert.ok(![...w.items, ...w.left].some((x) => ['tib', 'glutes'].includes(x.g.id)), tag);
+      if (pos('chest.1') >= 0) assert.ok(pos('chest.0') < pos('chest.1'), tag + ' chest press before incline');
+      if (len) assert.ok(w.min <= len, `${tag} ${w.min}`); else assert.equal(w.left.length, 0, tag);
+      const v = volume([{ start: 0, ex: w.items.map((x) => ({ id: x.id, sets: x.fx.map(() => ({})) })) }], 0, 1, getEx);
+      Object.entries(v).forEach(([r, n]) => assert.ok(n <= 11, `${tag} ${w.key} ${r} ${n}`));
+      if (['ap', 'ul', 'full'].includes(o.id) && w.items.length > 4) assert.equal(contacts(w.items), 0, `${tag} ${w.key} neighbours`);
+    }
+  }
+});
+
+test('plan builder: priority, hand made changes and history', () => {
+  const base = { days: 6, split: 'ap' }, ant = (c, own) => build(tidy({ ...base, ...c }), getEx, 180, own)[0], ids = (w) => w.items.map((o) => o.s.id);
+  assert.equal(ant({}).items[0].g.id, 'chest');
+  assert.equal(ant({ order: ['tib', ...ORDER.filter((x) => x !== 'tib')] }).items[0].g.id, 'tib');
+  const n = ids(ant({})).length;
+  assert.equal(ids(ant({ cut: ['ant:chest.0'] })).length, n - 1); assert.ok(!ids(ant({ cut: ['ant:chest.0'] })).includes('chest.0'));
+  assert.equal(ids(ant({ add: ['ant:tib.0'] })).length, n + 1);
+  assert.equal(ant({ pick: { 'chest.0': 'bench-press' } }).items[0].id, 'bench-press');
+  assert.equal(ant({}, (id) => (id === 'chest-press' ? 'pec-deck' : id)).items[0].id, 'pec-deck');
+  assert.equal(tidy({ days: 2, split: 'ap' }).split, 'full'); assert.equal(tidy({ order: ['gone', 'abs'] }).order.length, ORDER.length);
+});
+
+test('plan builder: effort follows the frequency', () => {
+  assert.deepEqual(recommend(3), [[1, 2], [0, 0]]); assert.deepEqual(recommend(2.5), [[0, 0], [0, 0]]); assert.equal(recommend(2).length, 3);
+  assert.deepEqual(effortFor('bench-press', recommend(3)), [[1, 2], [1, 1]]); assert.deepEqual(effortFor('leg-extension', recommend(3)), recommend(3));
+  assert.deepEqual([0, 1, 2].map((i) => fxAt([[1, 2], [0, 0]], i, 3)), [[1, 2], [1, 2], [0, 0]]); assert.deepEqual(fxAt([[1, 2], [0, 0]], 0, 1), [0, 0]);
+});
+
+test('automatic goal is one rep more with the same weight', () => {
+  const l = [{ kg: 60, reps: 10 }, { kg: 60, reps: 9 }, { kg: 70, reps: 6 }, { kg: 40, reps: 20, warm: true }];
+  assert.deepEqual(autoGoal(l, 60), { goal: 11, best: 10, at: 60 }); assert.deepEqual(autoGoal(l, 65), { goal: 7, best: 6, at: 70 });
+  assert.equal(autoGoal(l, 80), null); assert.equal(autoGoal([], 0), null); assert.equal(autoGoal([{ kg: null, reps: 12 }], 0).goal, 13);
+  const d = { app: 'paka', workouts: [] };
+  assert.equal(checkBackup(d).autoGoal, true); assert.equal(checkBackup({ ...d, autoGoal: false }).autoGoal, false); assert.deepEqual(checkBackup({ ...d, plan: { days: 4 } }).plan, { days: 4 });
 });

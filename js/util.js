@@ -36,6 +36,9 @@ export const ICON = {
   pause: svg('<path d="M8 5v14M16 5v14"/>', 20, 3.5),
   up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 20),
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 20),
+  top: svg('<path d="M5 4h14M12 20V9M7 14l5-5 5 5"/>', 20),
+  grab: svg('<path d="M5 8h14M5 12h14M5 16h14"/>', 22),
+  settings: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', 20),
 };
 
 // One set as text, used in history and in the Previous column.

@@ -30,8 +30,11 @@ function trendCard() {
   return `<section class="card" id="p-1rm" data-spy tabindex="-1"><h2>Estimated one rep max</h2><label><span class="sr">Exercise</span><select data-chg="trendEx">${ids.map((id) => `<option value="${esc(id)}"${id === pickEx ? ' selected' : ''}>${esc(getEx(id).name)}</option>`).join('')}</select></label>
 <p><strong style="font-size:24px">${num1(c.best.v)} kg</strong> <span class="soft">${day(c.t)}, from ${setText(c.best.s)}${effort(c.best.s) ? ', ' + effort(c.best.s) : ''}</span></p><div id="trend">${trend(pts, i)}</div><p class="small">${pts.length > 1 ? 'Slide your finger over the chart. ' : ''}Epley formula, RIR is added to the reps. Sets above 15 reps are left out.</p></section>`;
 }
-export const progress = () => `<header class="top"><h1>Progress</h1></header>${jump([['p-weeks', 'Weeks'], ['p-cal', 'Calendar'], ['p-sets', 'Muscles'], ['p-1rm', 'Strength'], ['p-body', 'Body'], ['p-data', 'Data']])}${activityCard()}${calendarCard()}${volumeCard()}${trendCard()}${bodyCard()}${yearCard()}
-<section class="card" id="p-data" data-spy tabindex="-1"><h2>How you rate effort</h2>${pills('effort', [['rir', 'RIR, reps in reserve'], ['rpe', 'RPE, 1 to 10']], S.effort)}<p class="small">Two reps in reserve is the same as RPE 8. Switching only changes how it is shown.</p></section>
+export const progress = () => `<header class="top"><h1>Progress</h1><a class="gear" href="#/settings">${ICON.settings}Settings</a></header>${jump([['p-weeks', 'Weeks'], ['p-cal', 'Calendar'], ['p-sets', 'Muscles'], ['p-1rm', 'Strength'], ['p-body', 'Body']])}${activityCard()}${calendarCard()}${volumeCard()}${trendCard()}${bodyCard()}${yearCard()}
+<div class="list"><a href="#/settings"><span><b>Settings and data</b><span>RIR or RPE, rep goals, backup, Hevy import</span></span>${ICON.next}</a></div>`;
+export const settings = () => `<header class="top"><div><a class="back" href="#/" data-act="back">${ICON.back}Back</a><h1>Settings</h1></div></header>
+<section class="card"><h2>How you rate effort</h2>${pills('effort', [['rir', 'RIR, reps in reserve'], ['rpe', 'RPE, 1 to 10']], S.effort)}<p class="small">Two reps in reserve is the same as RPE 8. Switching only changes how it is shown, in your plan too.</p></section>
+<section class="card"><h2>Rep goal</h2>${pills('autoGoal', [['on', 'Automatic'], ['', 'Off']], S.autoGoal ? 'on' : '')}<p class="small">Automatic means one rep more than your best with the same weight. An exercise with its own goal keeps it, you change it by tapping the goal in the workout.</p></section>
 <section class="card"><h2>Your data</h2><p class="soft">Everything is only on this phone: ${plural(S.workouts.length, 'workout')}, ${plural(S.routines.length, 'routine')}. ${S.saved.at ? `Last backup ${day(S.saved.at)}, ${plural(unsaved(), 'workout')} since then.` : 'No backup yet, save one to Files now and then.'}</p><button class="second" data-act="export">Save backup</button><label class="second wide" style="display:grid;place-items:center;cursor:pointer;border-radius:10px;min-height:44px;font-weight:650">Restore from backup<input class="sr" type="file" accept=".json,application/json" data-chg="restore"></label></section>
 <section class="card"><h2>Animations offline</h2><p class="soft" id="kept">Exercises from your routines and recent workouts are saved on their own. All ${total} take about ${MB} MB.</p><button class="second" data-act="keepAll">Save all animations</button></section>
 <section class="card"><h2>Import from Hevy</h2><p class="soft">In Hevy: Profile, Settings, Export &amp; Import Data, Export Workouts. Importing again does not duplicate anything.</p>${importButton()}</section>`;
@@ -41,6 +44,7 @@ acts.keepAll = async (b) => {
   b.disabled = true;
   try { await keepAll((n) => { p.textContent = `Saved ${n} of ${total}`; }); p.textContent = `All ${await kept()} animations are saved on this phone.`; } catch { p.textContent = `Saved ${await kept()} of ${total}. The download stopped, try again when you are online.`; b.disabled = false; }
 };
+acts.autoGoal = (b) => { S.autoGoal = !!b.dataset.a; save('autoGoal'); R.render(); };
 acts.effort = (b) => { S.effort = b.dataset.a; save('effort'); R.render(); };
 acts.week = (b) => { week = Math.min(0, week + +b.dataset.a); R.render(); };
 changes.trendEx = (s) => { pickEx = s.value; sel = -1; R.render(); };

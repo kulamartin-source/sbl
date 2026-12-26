@@ -5,17 +5,20 @@ A workout log for iPhone, used instead of Hevy. On top of logging it has a Learn
 **Run on a computer:** `node test/serve.mjs` and open `http://localhost:5180`.
 **On an iPhone:** open https://kulamartin-source.github.io/sbl/ in Safari, then Share and Add to Home Screen. Import from Hevy only inside the app on the Home Screen, its storage is separate from Safari.
 
-All data stays on the phone (IndexedDB). Backup and restore are in Progress.
+All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 
 ## What it does
-- **Workout:** routines, sets with RIR or RPE, last weights filled in, warm-up, drop and failure sets, warm-up and plate calculator, supersets, planned sets per muscle for a routine or a whole week, rest time and rep goal per exercise with a hint when to add weight, notes, new records announced right away, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
+- **Plan builder:** pick 2 to 7 days a week and get splits that train every muscle 2 to 3.5 times, tick and order your muscles, choose from up to three exercises for each movement and save the result as routines. Sets and effort follow the frequency and can be changed.
+- **Workout:** routines, sets with RIR or RPE, last weights filled in, warm-up, drop and failure sets, warm-up and plate calculator, supersets, planned sets per muscle for a routine or a whole week, rest time and rep goal per exercise (automatic: one rep more than the best with that weight, or a range with a hint when to add weight), notes, new records announced right away, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
 - **Learning:** 19 muscles by fibre group, 166 exercises with an animation, a body map to tap, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
-- **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review, Hevy import, backup with a reminder.
+- **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review.
+- **Settings:** RIR or RPE, automatic rep goal, backup with a reminder, offline animations, Hevy import.
 
 ## Files
 - `js/levers.js` measured leverage and what is computed from it, `js/muscles.js` muscle pages and sources, `js/exercises.js` exercise library, `js/draw.js` drawings
 - `js/hevy.js` CSV import, `js/stats.js` volume and one rep max, `js/store.js` storage
-- `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js`, `js/v-stats.js` screens, `js/anim.js` animation player, `js/ui.js` dialogs and search, `js/app.js` routing
+- `js/builder.js` splits, choice and order of exercises, sets and effort
+- `js/v-build.js`, `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js`, `js/v-stats.js` screens, `js/anim.js` animation player, `js/ui.js` dialogs and search, `js/app.js` routing
 - `anim/` exercise animations, `js/media.js` their index, `figure/` scripts that make them
 - Tests: `node --test test/`
 - Deployment: `node test/stamp.mjs`, commit and push to `main`, GitHub Pages does the rest. Stamp writes the version and file list into `sw.js`, without it the phone does not fetch the new version.

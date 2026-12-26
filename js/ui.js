@@ -1,5 +1,5 @@
 // Shared interface pieces: actions, dialogs, search and the exercise picker.
-import { esc, num, uid, ICON } from './util.js';
+import { esc, num, uid, plural, ICON } from './util.js';
 import { S, save, getEx, allEx } from './store.js';
 import { EXERCISES, norm } from './exercises.js';
 import { MUSCLES, REGIONS, muscleOf } from './muscles.js';
@@ -38,6 +38,16 @@ export function spy() {
 }
 // Reps in reserve are stored, people used to RPE see 10 minus that.
 export const effort = (s) => (s.rir == null ? '' : S.effort === 'rpe' ? 'RPE ' + num(Math.max(0, 10 - s.rir)) : 'RIR ' + num(s.rir));
+// Planned effort of a set: [lowest, highest] reps in reserve.
+export const EFFORTS = [[0, 0], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3]];
+const flat = (a, b, to) => (a === b ? num(a) : num(Math.min(a, b)) + to + num(Math.max(a, b)));
+export const fxText = ([a, b]) => (b === 0 ? 'failure' : S.effort === 'rpe' ? 'RPE ' + flat(10 - a, 10 - b, ' to ') : 'RIR ' + flat(a, b, ' to '));
+export const fxHint = ([a, b]) => (S.effort === 'rpe' ? flat(10 - a, 10 - b, '-') : flat(a, b, '-'));
+export function fxPlan(l) {
+  const same = l.every((s) => fxText(s) === fxText(l[0])), n = plural(l.length, 'set');
+  return same ? `${n} ${l[0][1] === 0 ? 'to failure' : 'at ' + fxText(l[0])}` : `${n}, ${l.map(fxText).join(', ').replace(/, ([^,]*)$/, ', then $1')}`;
+}
+export const fxSelect = (cur, attrs, label) => `<select ${attrs} aria-label="${label}">${EFFORTS.map((e, i) => `<option value="${i}"${e[0] === cur[0] && e[1] === cur[1] ? ' selected' : ''}>${fxText(e).replace(/^f/, 'F')}</option>`).join('')}</select>`;
 export const setName = (s, no) => (s.warm ? 'Warm-up' : s.t === 'd' ? 'Drop set' : s.t === 'f' ? `Set ${no}, failure` : 'Set ' + no);
 
 let toastTimer;

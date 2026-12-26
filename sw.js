@@ -1,6 +1,6 @@
 // Offline copy of the app. VERSION and FILES are written by test/stamp.mjs.
-const VERSION = 'ac308d9d95';
-const FILES = ["./","manifest.webmanifest","css/app.css","js/anim.js","js/app.js","js/body.js","js/bodymap.js","js/charts.js","js/draw.js","js/exercises.js","js/hevy.js","js/levers.js","js/media.js","js/muscles.js","js/stats.js","js/store.js","js/ui.js","js/util.js","js/v-learn.js","js/v-progress.js","js/v-stats.js","js/v-train.js","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","anim/thumbs.webp","anim/body.webp","anim/body-id.webp"];
+const VERSION = 'e638b1b30f';
+const FILES = ["./","manifest.webmanifest","css/app.css","js/anim.js","js/app.js","js/body.js","js/bodymap.js","js/builder.js","js/charts.js","js/draw.js","js/exercises.js","js/hevy.js","js/levers.js","js/media.js","js/muscles.js","js/stats.js","js/store.js","js/ui.js","js/util.js","js/v-build.js","js/v-learn.js","js/v-progress.js","js/v-stats.js","js/v-train.js","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","anim/thumbs.webp","anim/body.webp","anim/body-id.webp"];
 const FONTS = 'paka-fonts', ANIM = 'paka-anim'; // animations have their own cache, a new version of the app does not throw them away
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open('paka-' + VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))));
