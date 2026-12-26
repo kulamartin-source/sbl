@@ -30,6 +30,7 @@ Every exercise has a strip of 16 frames in `anim/`, rendered in Blender from the
 
 - `figure/build.py` turns the model into a figure (`body.py`, `skin.py`, `bones.py`, `weights.py`), `rig.py` bends it, `kit.py` builds the equipment
 - `figure/moves_1.py` to `moves_5.py` hold the poses, one entry per exercise
+- The red and pink come from `p` and `s` in `js/exercises.js`. After a change there or a new exercise, refresh `figure/work/targets.json` before rendering: `node -e "import('./js/exercises.js').then(({ EXERCISES: E }) => require('fs').writeFileSync('figure/work/targets.json', JSON.stringify(Object.fromEntries(E.map((e) => [e.id, { p: e.p, s: e.s }])))))"`
 - Render one exercise: `blender -b -Y --factory-startup --python figure/render.py -- <full path to figure/work> <full path to figure/work/out> face-pull 16 480`
 - Pack it for the app: `python figure/pack.py face-pull` (without a name packs all)
 - `figure/map.py` renders the body map (`anim/body.webp`, `anim/body-id.webp`, `js/bodymap.js`), the app tints it in `js/body.js`

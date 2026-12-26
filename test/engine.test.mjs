@@ -164,9 +164,7 @@ test('grips are explicit and old imports move to closer relatives', () => {
 });
 
 test('every exercise has an animation and there are no spare files', () => {
-  // Written before their animation was rendered. The commit that adds the files takes them off the list.
-  const WAITING = ['seated-pullover-lats', 'seated-pullover-chest', 'shoulder-press-top', 'db-shoulder-press-top', 'front-raise-top', 'leg-extension-forward', 'hip-abduction-forward'];
-  assert.deepEqual([...Object.keys(MEDIA), ...WAITING].sort(), EXERCISES.map((e) => e.id).sort());
+  assert.deepEqual(Object.keys(MEDIA).sort(), EXERCISES.map((e) => e.id).sort());
   Object.keys(MEDIA).forEach((id) => assert.ok(existsSync(new URL(`../anim/${id}.webp`, import.meta.url)), id));
 });
 
