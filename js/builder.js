@@ -89,7 +89,7 @@ export const fxAt = (fx, i, n) => fx[fx.length - n + i] ?? fx[0];
 export const minutes = (n, rest) => (n * (45 + rest) + 60) / 60;
 
 /* ---------- workouts ---------- */
-export const defaults = () => ({ days: 6, split: 'ap', order: [...ORDER], off: [], len: 90, fx: null, arms: 'front', pick: {}, cut: [], add: [] });
+export const defaults = () => ({ days: 6, split: 'ap', order: [...ORDER], off: [], len: 90, fx: null, pick: {}, cut: [], add: [] });
 // Data saved by another version can miss a muscle or have one that is gone.
 export function tidy(c) {
   const d = { ...defaults(), ...c }, known = d.order.filter((id) => byId[id]);
@@ -100,12 +100,7 @@ export function tidy(c) {
   if (!o.some((x) => x.id === d.split)) d.split = o[0].id;
   return d;
 }
-const dayOf = (g, split, arms) => {
-  if (split !== 'ap' || arms === 'front') return g[split];
-  // Arms next to the exercises that tire them anyway, so they rest the whole next day.
-  return { biceps: 'post', flexors: 'post', triceps: 'ant' }[g.id] ?? g.ap;
-};
-const inDay = (g, key, split, arms) => key === 'full' || (split === 'mix' ? g[key === 'upper' || key === 'lower' ? 'ul' : 'ppl'] : dayOf(g, split, arms)) === key;
+const inDay = (g, key, split) => key === 'full' || (split === 'mix' ? g[key === 'upper' || key === 'lower' ? 'ul' : 'ppl'] : g[split]) === key;
 const share = (x) => { const w = {}; x.p.forEach((r) => { w[r] = 1; }); x.s.forEach((r) => { w[r] = 0.5; }); return w; };
 // How much two exercises train the same fibres. Fibres that only help in both do not count.
 export const overlap = (a, b) => { const u = share(a), v = share(b); return Object.keys(u).reduce((t, r) => t + (u[r] + (v[r] ?? 0) > 1 ? Math.min(u[r], v[r]) : 0), 0); };
@@ -116,7 +111,7 @@ export function build(c, getEx, rest = 180, own = (id) => id) {
   const rank = c.order.filter((id) => !c.off.includes(id));
   return SPLITS[c.split][1].map((key) => {
     const has = (l, s) => l.includes(key + ':' + s.id), used = new Set(), got = {}, items = [], left = [];
-    let pool = rank.flatMap((id, i) => (inDay(byId[id], key, c.split, c.arms) ? byId[id].slots.map((s) => ({ s, g: byId[id], i })) : []));
+    let pool = rank.flatMap((id, i) => (inDay(byId[id], key, c.split) ? byId[id].slots.map((s) => ({ s, g: byId[id], i })) : []));
     pool = pool.filter((o) => (has(c.cut, o.s) ? (left.push({ ...o, why: 'cut' }), false) : true));
     // A removed exercise leaves its place empty, one added by hand comes on top of the limit.
     const fits = room - left.length;

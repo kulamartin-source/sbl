@@ -37,14 +37,12 @@ function days() {
   const c = plan(), l = offers(c.days);
   return `${head('')}
 <section class="card"><h2>How many days a week can you train?</h2><div class="days">${pills('bDays', DAYS.map((d) => [String(d), String(d)]), String(c.days))}</div><p class="small">3.5 means every other day.${c.days === 7 ? ' Seven days leave no rest day, your joints and sleep have to keep up.' : ''}</p></section>
-<section class="card"><h2>Pick a split</h2>${l.map((o, i) => `<button class="pick split" data-act="bSplit" data-a="${o.id}" aria-pressed="${o.id === c.split}"><span class="sphead"><span><b>${SPLITS[o.id][0]}</b><span>${i ? '' : 'Recommended. '}Each muscle ${times(o.f)} times a week. ${fxPlan(recommend(o.f)).replace(/^./, (x) => x.toUpperCase())}.</span></span><em>${times(o.f)}×</em></span>${strip(c.days, o.id)}</button>`).join('')}
-${c.split === 'ap' ? `<h3>Arms</h3>${pills('bArms', [['front', 'Biceps front, triceps back'], ['work', 'Biceps with pulls, triceps with presses']], c.arms)}<p class="small">With the pulls and presses that tire them anyway, the arms get a full day of rest between workouts.</p>` : ''}</section>
+<section class="card"><h2>Pick a split</h2>${l.map((o, i) => `<button class="pick split" data-act="bSplit" data-a="${o.id}" aria-pressed="${o.id === c.split}"><span class="sphead"><span><b>${SPLITS[o.id][0]}</b><span>${i ? '' : 'Recommended. '}Each muscle ${times(o.f)} times a week. ${fxPlan(recommend(o.f)).replace(/^./, (x) => x.toUpperCase())}.</span></span><em>${times(o.f)}×</em></span>${strip(c.days, o.id)}</button>`).join('')}</section>
 <section class="card"><h2>Why more often</h2><p class="soft">Splits that train a muscle only once a week are left out. With the same number of sets a week, studies found little or no difference in growth between frequencies (${src('schoenfeld', 'Schoenfeld 2019')}, ${src('pelland', 'Pelland 2026')}). Training more often still helps to spread the sets: fewer of them at once, each one fresher.</p></section>
 <a class="primary btn" href="#/build/muscles">Next: muscles</a>`;
 }
 acts.bDays = (b) => { const c = plan(), d = +b.dataset.a; if (c.days === d) return; Object.assign(c, { days: d, split: offers(d)[0].id, fx: null, cut: [], add: [] }); put(); };
 acts.bSplit = (b) => { const c = plan(); if (c.split === b.dataset.a) return; Object.assign(c, { split: b.dataset.a, fx: null, cut: [], add: [] }); put(); };
-acts.bArms = (b) => { plan().arms = b.dataset.a; put(); };
 
 /* ---------- 2. muscles by priority ---------- */
 function muscles() {

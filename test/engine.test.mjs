@@ -249,8 +249,8 @@ test('plan builder: every option exists and trains its fibres directly', () => {
 });
 
 test('plan builder: workouts follow the choices', () => {
-  for (const d of DAYS) for (const o of offers(d)) for (const arms of ['front', 'work']) for (const len of [60, 90, 0]) {
-    const c = tidy({ days: d, split: o.id, arms, len, off: ['tib', 'glutes'] }), ws = build(c, getEx), tag = `${d} ${o.id} ${arms} ${len}`;
+  for (const d of DAYS) for (const o of offers(d)) for (const len of [60, 90, 0]) {
+    const c = tidy({ days: d, split: o.id, len, off: ['tib', 'glutes'] }), ws = build(c, getEx), tag = `${d} ${o.id} ${len}`;
     assert.equal(ws.length, SPLITS[o.id][1].length);
     for (const w of ws) {
       const pos = (id) => w.items.findIndex((x) => x.s.id === id);
@@ -268,6 +268,9 @@ test('plan builder: workouts follow the choices', () => {
 test('plan builder: priority, hand made changes and history', () => {
   const base = { days: 6, split: 'ap' }, ant = (c, own) => build(tidy({ ...base, ...c }), getEx, 180, own)[0], ids = (w) => w.items.map((o) => o.s.id);
   assert.equal(ant({}).items[0].g.id, 'chest');
+  // The split goes by where the muscle is, also for a plan saved while the arms had a switch.
+  const [front, back] = build(tidy({ ...base, len: 0, arms: 'work' }), getEx).map((w) => new Set(w.items.map((o) => o.g.id)));
+  assert.ok(front.has('biceps') && front.has('flexors') && !front.has('triceps') && back.has('triceps') && !back.has('biceps'));
   assert.equal(ant({ order: ['tib', ...ORDER.filter((x) => x !== 'tib')] }).items[0].g.id, 'tib');
   const n = ids(ant({})).length;
   assert.equal(ids(ant({ cut: ['ant:chest.0'] })).length, n - 1); assert.ok(!ids(ant({ cut: ['ant:chest.0'] })).includes('chest.0'));
