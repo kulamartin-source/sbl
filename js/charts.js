@@ -51,6 +51,16 @@ export const bars = (rows, max, unit) => `<div class="bars">${rows.map(([n, v, h
 export const armBars = (key, focus) => { const g = key === 'hip' ? HIP : SHOULDER[key]; return bars(g.rows.map(([n, v]) => [n, v, n === focus]), key === 'hip' ? 80 : 55, 'mm'); };
 export const groupName = (key) => (key === 'hip' ? HIP : SHOULDER[key]).name;
 
+// Which part of the movement an exercise covers. rom as in exercises.js, peaks: [name, angle, main muscle or not], from the lowest angle.
+const D = (a) => 8 + a * 310 / 180;
+export function romChart({ from, to, hard }, peaks) {
+  const lo = Math.min(from, to), hi = Math.max(from, to), y = 18 * peaks.length + 10, f = (v) => v.toFixed(1), end = y + 12 + (hard ? 14 : 0);
+  return `<svg role="img" aria-label="The arm moves from ${from} to ${to} degrees.${hard ? ` The resistance is largest between ${hard[0]} and ${hard[1]} degrees.` : ''} Largest leverage: ${peaks.map(([n, a]) => `${esc(n)} at ${a}`).join(', ')} degrees." viewBox="0 0 326 ${end + 38}" class="chart rom">
+<rect x="${D(0)}" y="${y}" width="310" height="12" rx="6" fill="var(--mute)"/><rect x="${f(D(lo))}" y="${y}" width="${f(D(hi) - D(lo))}" height="12" rx="6" fill="var(--hot)"/>${hard ? `<rect x="${f(D(hard[0]))}" y="${y + 18}" width="${f(D(hard[1]) - D(hard[0]))}" height="6" rx="3" fill="var(--res)"/>` : ''}
+${peaks.map(([n, a, main], i) => `<path d="M${f(D(a))} ${18 * i + 4}V${y + 12}" stroke="var(--text)" stroke-width="${main ? 2 : 1}"/><text x="${f(D(a) + 6)}" y="${18 * i + 15}" class="${main ? 'val' : 'dim'}">${esc(n)} ${a}°</text>`).join('')}
+<g class="ax"><text x="8" y="${end + 18}">0°</text><text x="8" y="${end + 33}">at your side</text><text x="${f(D(90))}" y="${end + 18}" text-anchor="middle">90°</text><text x="${f(D(90))}" y="${end + 33}" text-anchor="middle">shoulder height</text><text x="318" y="${end + 18}" text-anchor="end">180°</text><text x="318" y="${end + 33}" text-anchor="end">overhead</text></g></svg>`;
+}
+
 // Round axis steps for a range.
 function scale(lo0, hi0, zero, n = 3) {
   const raw = Math.max(hi0 - (zero ? 0 : lo0), zero ? 1e-6 : hi0 * 0.05, zero ? 1e-6 : 1) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw * 0.999);
