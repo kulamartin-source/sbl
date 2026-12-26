@@ -25,14 +25,18 @@ def lu(K, st, u): [K.plate(st['arm' + s]['grip'] + st['arm' + s]['fw'] * .06, st
 m('lu-raise', (22, 8), AB(stand(arm=F(12, 25, 10, (0, -1, 0), pron=75, curl=.7)), dict(arm=F(168, 25, 8, (0, -1, 0), pron=20, curl=.7))), lu)
 # overhead presses
 def upb(K, st, u, d=1): seatpad(K, st); backpad(K, st, .93, 1.42)
-SP0, SP1 = H(.31, -.05, 1.50, OVER, (-1, -.25, -1)), H(.23, -.01, 1.98, OVER, (-1, -.2, .2))
+SP0, SP1 = H(.32, -.04, 1.53, OVER, (-1, -.2, -1)), H(.24, -.01, 2.05, OVER, (-1, -.2, .2))
 def spm(K, st, u): upb(K, st, u); lever(K, st, (-.42, .42, 1.18), a=X, bend=(-.06, .12, 0))
 m('shoulder-press', (28, 10), AB(sit(.43, -8, arm=SP0), dict(arm=SP1)), spm)
-m('db-shoulder-press', (28, 10), AB(sit(.43, -10, arm=H(.33, .00, 1.50, OVER, (-1, -.2, -1))), dict(arm=H(.20, .01, 1.98, OVER, (-1, -.2, .2)))), lambda K, st, u: (upb(K, st, u), dbs(K, st, .068)))
+m('db-shoulder-press', (28, 10), AB(sit(.43, -10, arm=H(.34, .00, 1.53, OVER, (-1, -.2, -1))), dict(arm=H(.20, .01, 2.05, OVER, (-1, -.2, .2)))), lambda K, st, u: (upb(K, st, u), dbs(K, st, .068)))
 m('arnold-press', (28, 10), AB(sit(.43, -10, arm=H(.13, -.22, 1.44, UNDER, (-.5, -1, -1))), dict(arm=H(.20, .01, 1.98, OVER, (-1, -.2, .2)))), lambda K, st, u: (upb(K, st, u), dbs(K, st, .06)))
 M['arnold-press']['pose'] = A3(sit(.43, -10, arm=H(.13, -.22, 1.44, UNDER, (-.5, -1, -1))), dict(arm=H(.30, -.06, 1.66, (.35, 1, 0), (-1, -.4, -1))), dict(arm=H(.20, .01, 1.98, OVER, (-1, -.2, .2))))
+TP0, TP1 = H(.45, .02, 1.765, OVER, (-1, 0, -.3)), H(.24, .01, 2.06, OVER, (-1, 0, .1))  # only above shoulder height, elbows straight out to the sides
+m('shoulder-press-top', (28, 10), AB(sit(.43, -4, arm=TP0), dict(arm=TP1)), spm)
+m('db-shoulder-press-top', (28, 10), AB(sit(.43, -6, arm=TP0), dict(arm=merge(TP1, dict(hand=(-.20, .01, 2.06))))), lambda K, st, u: (upb(K, st, u), dbs(K, st, .068)))
 m('ohp', (28, 10), AB(stand(w=.15, rot=(-4, 0, 0), arm=H(.24, -.135, 1.44, OVER, (-.5, -.7, -1))), dict(rot=(0, 0, 0), arm=H(.24, .01, 1.99, OVER, (-1, -.2, .2)))), lambda K, st, u: K.bar(mid(st), X, plates=((.17, .05),)))
-m('front-raise', (52, 8), AB(stand(arm=F(12, 85, 8, (.4, -1, 0), pron=140)), dict(arm=F(92, 82, 8, (.4, 0, 1), pron=140))), DB)
+m('front-raise', (44, 8), AB(stand(arm=F(12, 85, 8, (.4, -1, 0), pron=140)), dict(arm=F(86, 82, 8, (.4, 0, 1), pron=140))), DB)
+m('front-raise-top', (44, 8), lambda u: stand(arm=arc(91 + 59 * u, 8, pl=83, inw=.4, pron=140)), DB)
 # rear delts and cuff
 RD = V3(1.0, -.30, 1.45)
 def cross(K, st, u):
