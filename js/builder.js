@@ -32,7 +32,7 @@ export const GROUPS = [
   G('calves', 'Calves', '', 'lower', 'legs', 'post', ['gastro', 'Plantar flexion', ['standing-calf', 'leg-press-calf', 'sl-calf']]),
   G('abs', 'Abs', '', 'lower', 'push', 'ant', ['abs', 'Spinal flexion', ['cable-crunch', 'machine-crunch', 'leg-raise']]),
   G('flexors', 'Brachialis and brachioradialis', '', 'upper', 'pull', 'ant', ['brachialis', 'Elbow flexion without supination', ['hammer-curl', 'reverse-curl', 'rope-hammer']]),
-  G('front', 'Front delts', 'Every press trains them too', 'upper', 'push', 'ant', ['delt-ant', 'Shoulder flexion', ['shoulder-press', 'db-shoulder-press', 'front-raise']]),
+  G('front', 'Front delts', 'Every press trains them too', 'upper', 'push', 'ant', ['delt-ant', 'Shoulder flexion', ['shoulder-press', 'db-shoulder-press', 'shoulder-press-top']]),
   G('traps', 'Upper traps', '', 'upper', 'pull', 'post', ['trap-up', 'Scapular elevation', ['shrug', 'cable-shrug']]),
   G('adductors', 'Adductors', '', 'lower', 'legs', 'ant', ['add-mag', 'Hip adduction', ['hip-adduction', 'cable-adduction', 'copenhagen']]),
   G('obliques', 'Obliques', '', 'lower', 'push', 'ant', ['obliq', 'Rotation and side bending', ['woodchop', 'side-bend', 'pallof-press']]),
