@@ -22,13 +22,23 @@ export const EXERCISES = [
     src: [['Both versions with video, Brolic guide', 'https://brolic.app/guides/keenan-flaps/']],
     basis: 'Ackland 2008 (fibre leverage)',
   }),
-  E('sa-pulldown', 'Single arm lat pulldown', 'cable, handle', 'lat-iliac lat-lumb', 'teres bic-long bic-short brachialis brachiorad', {
-    niche: 1, grip: 'One hand, neutral',
+  E('sa-pulldown', 'Single arm lat pulldown, frontal', 'cable, handle', 'lat-iliac lat-lumb', 'teres bic-long bic-short brachialis brachiorad', {
+    niche: 1, pair: ['sa-pulldown-sagittal', 'Sagittal'], label: 'Frontal', grip: 'One hand, neutral, elbow out to the side',
     act: 'Shoulder adduction in the frontal plane',
-    why: 'Same direction as the frontal flaps, just without the cuff, so the elbow flexors help. A good choice when you have no cuff.',
+    why: 'Same direction as the frontal flaps, just without the cuff, so the elbow flexors help. A good choice when you have no cuff. If you face the machine and pull in front of you, log the sagittal version.',
     steps: ['Set the pulley high and kneel or sit side-on, so the cable comes in at an angle from the side.', 'Let the arm get pulled up and out.', 'Drive the elbow down to the hip and keep the forearm in line with the cable.', 'Keep the torso upright and brace with the free hand.'],
     err: 'bending sideways while the arm barely moves.',
     alias: ['Single Arm Lat Pulldown', 'Single Arm Lat Pulldown (Cable)'],
+    basis: 'Ackland 2008 (fibre leverage)',
+  }),
+  E('sa-pulldown-sagittal', 'Single arm lat pulldown, sagittal', 'cable, handle', 'lat-lumb lat-thor teres', 'lat-iliac delt-post bic-long bic-short brachialis brachiorad', {
+    niche: 1, pair: ['sa-pulldown', 'Frontal'], label: 'Sagittal', grip: 'One hand, neutral, elbow in front of you',
+    act: 'Shoulder extension in the sagittal plane',
+    why: 'You face the machine and the elbow travels in front of you, down and back. That is extension, so teres major and the rear delt have more leverage than on the frontal version and the iliac fibres get less. One arm lets you line the cable up exactly with your shoulder.',
+    steps: ['Set the pulley high and sit or kneel facing it, with the cable in line with your working shoulder.', 'Let the arm get pulled up and forward until you feel a stretch along the ribs.', 'Drive the elbow down in front of you and back to your hip, without letting it drift out to the side.', 'Keep your hips and shoulders square and return slowly.'],
+    err: 'leaning back at the bottom. The pulldown turns into a row.',
+    alias: ['Single Arm Lat Pulldown - Sagittal'],
+    basis: 'Ackland 2008 (fibre leverage)',
   }),
   E('lat-pulldown', 'Lat pulldown, wide grip', 'cable, long bar', 'lat-lumb lat-iliac teres', 'lat-thor bic-long bic-short brachialis brachiorad trap-low rhomb', {
     grip: 'Wide, overhand',
@@ -166,12 +176,12 @@ export const EXERCISES = [
     err: 'dropping the elbows to your sides halfway through.',
     alias: ['Seated Cable Row - Bar Wide Grip', 'Seated Cable Row - Bar Grip', 'Wide Grip Seated Cable Row'],
   }),
-  E('sa-cable-row', 'Single arm cable row', 'cable, handle', 'lat-lumb lat-thor lat-iliac', 'teres trap-mid rhomb delt-post bic-long bic-short brachialis brachiorad', {
-    grip: 'One hand, neutral, elbow close to the body',
-    act: 'Shoulder extension',
-    why: 'One arm at a time lets you reach further forward and finish with the elbow at the hip, which is a longer path for the lats.',
-    steps: ['Set the pulley around chest height or lower and sit or kneel facing it.', 'Let the shoulder reach fully forward.', 'Pull the elbow down and back to your hip.', 'Keep your hips square and return slowly.'],
-    err: 'twisting your torso to move more weight.',
+  E('sa-cable-row', 'Single arm cable row, sagittal', 'cable, handle', 'lat-lumb lat-thor', 'lat-iliac teres trap-mid rhomb delt-post bic-long bic-short brachialis brachiorad', {
+    was: 'Single arm cable row', grip: 'One hand, neutral, elbow close to the body',
+    act: 'Shoulder extension in the sagittal plane',
+    why: 'The elbow travels straight back along your ribs, so the lats pull and the middle of the back helps. One arm at a time lets you reach further forward and finish with the elbow at the hip.',
+    steps: ['Set the pulley around chest height or lower and sit or kneel facing it, with the cable in line with your working shoulder.', 'Let the shoulder reach fully forward.', 'Pull the elbow straight back along your ribs to your hip.', 'Keep your hips and shoulders square and return slowly.'],
+    err: 'the elbow flares out to the side or the torso twists. The upper back then takes over from the lats.',
     alias: ['Single Arm Cable Row', 'Single Arm Seated Cable Row'],
   }),
   E('bb-row', 'Bent over row, overhand grip', 'barbell', 'trap-mid rhomb lat-thor lat-lumb', 'teres delt-post erector lat-iliac bic-long bic-short brachialis brachiorad ham-bi', {

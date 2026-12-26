@@ -33,6 +33,16 @@ test('library: links, fibres and texts fit', () => {
   Object.keys(REGIONS).forEach((r) => { assert.ok(muscleOf[r], r); assert.ok(EXERCISES.some((e) => e.p.includes(r)), r + ' has no exercise'); });
 });
 
+test('both versions of an exercise point at each other', () => {
+  const by = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+  EXERCISES.filter((e) => e.pair).forEach((e) => { const o = by[e.pair[0]]; assert.equal(o.pair[0], e.id); assert.equal(e.pair[1], o.label); assert.notEqual(e.label, o.label); });
+  // Exercises imported before the plane was in the name keep their id.
+  const id = (title) => plan({ workouts: [{ name: 'a', start: 1, end: 2, ex: [{ title, sets: [] }] }], bad: 0, setCount: 0 }, []).workouts[0].ex[0].id;
+  assert.equal(id('Single Arm Cable Row'), 'sa-cable-row');
+  assert.equal(id('Single Arm Lat Pulldown'), 'sa-pulldown');
+  assert.equal(id('Single Arm Lat Pulldown (Cable)'), 'h-single-arm-lat-pulldown-cable');
+});
+
 test('anatomy: corrections', () => {
   assert.equal(muscleOf.brachialis.id, 'flexory');
   assert.deepEqual(muscleOf['wrist-flex'].regions, ['wrist-flex', 'wrist-ext']);

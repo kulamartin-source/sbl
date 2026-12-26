@@ -18,12 +18,15 @@ def vbar(K, c, st, to, t=None):
 m('lat-pulldown', (155, 14), AB(merge(pd, dict(arm=dict(hand=(-.43, -.20, 1.56), thumb=OVER, pole=(-.6, -.15, -1), rel=0))), dict(rot=(-16, 0, 0), spine=(-6, 0, 0), arm=dict(hand=(-.43, -.12, 1.10), pole=(-.5, .15, -1), sc=(0, -4, 0)))), pdeq(longbar))
 m('close-pulldown', (140, 14), AB(merge(pd, dict(arm=dict(hand=(-.055, -.24, 1.57), thumb=BACKT, pole=(-.5, -.5, -1), rel=0))), dict(rot=(-18, 0, 0), spine=(-6, 0, 0), arm=dict(hand=(-.055, -.13, 1.10), pole=(-.45, .1, -1)))), pdeq(lambda K, st: vbar(K, mid(st), st, TOP)))
 m('underhand-pulldown', (140, 14), AB(merge(pd, dict(arm=dict(hand=(-.19, -.20, 1.58), thumb=UNDER, pole=(-.2, -.6, -1), rel=0))), dict(rot=(-16, 0, 0), spine=(-6, 0, 0), arm=dict(hand=(-.19, -.12, 1.08), pole=(-.15, .1, -1)))), pdeq(shortbar))
-m('sa-pulldown', (150, 14), AB(merge(pd, dict(spine=(0, 8, 0), armr=dict(hand=(-.22, -.22, 1.60), thumb=BACKT, pole=(-.5, -.4, -1), rel=0), arml=dict(up=(24, 70), fore=(.2, -1, 0), el=50, pron=80, curl=.2))), dict(spine=(0, -8, 0), armr=dict(hand=(-.27, -.08, 1.06), pole=(-.45, .1, -1)))),
-  pdeq(lambda K, st: K.handle(st['armr']['grip'], st['armr']['g'], TOP)))
 FP = V3(-.95, .0, 2.05)
 m('keenan-frontal', (172, 10), AB(sit(.43, 0, spine=(0, 6, 0), armr=F(128, 8, 75, (.4, -.6, 0), pron=60, curl=.3), arml=ONHIP), dict(spine=(0, -8, 0), armr=F(14, -10, 75, (.4, -1, 0), pron=60, curl=.3))), lambda K, st, u: (K.bench(-.42, .36, .43), armcuff(K, st, FP), K.tower(FP, (1, 0, 0))), fit=[(-.8, 0, 1.75)])
 SP = V3(-.12, -1.0, 1.95)
 m('keenan-sagittal', (-112, 10), AB(sit(.43, 14, armr=F(128, 80, 70, (0, 0, 1), pron=60, curl=.3), arml=dict(up=(24, 70), fore=(.2, -1, 0), el=50, pron=80, curl=.2)), dict(rot=(4, 0, 0), spine=(-6, 0, 0), armr=F(28, -78, 70, (0, -1, -.4), pron=60, curl=.3))), lambda K, st, u: (K.bench(-.36, .42, .43), armcuff(K, st, SP), K.tower(SP, (0, 1, 0))), fit=[(-.1, -.8, 1.7)])
+ONKNEE = dict(up=(24, 70), fore=(.2, -1, 0), el=50, pron=80, curl=.2)
+def onecable(P, face): return lambda K, st, u: (K.bench(-.36, .42, .43), K.handle(st['armr']['grip'], st['armr']['g'], P), K.tower(P, face))
+m('sa-pulldown', (172, 10), AB(sit(.43, 0, spine=(0, 6, 0), armr=dict(hand=(-.585, -.03, 1.535), thumb=BACKT, pole=(-.3, -.3, -1), rel=0), arml=ONHIP), dict(spine=(0, -8, 0), armr=dict(hand=(-.37, -.03, 1.00), pole=(-.05, .1, -1)))), onecable(FP, (1, 0, 0)), fit=[(-.8, 0, 1.75)])
+SQ = V3(-.17, -1.0, 1.95)
+m('sa-pulldown-sagittal', (-112, 10), AB(sit(.43, 14, armr=dict(hand=(-.17, -.60, 1.46), thumb=(0, .7, .7), pole=(-.1, .1, -1), rel=0), arml=ONKNEE), dict(rot=(2, 0, 0), spine=(-4, 0, 0), armr=dict(hand=(-.19, -.17, .90), thumb=(0, .45, .9), pole=(-.05, .6, -1)))), onecable(SQ, (0, 1, 0)), fit=[(-.1, -.8, 1.7)])
 BZ = 2.12
 def pullup(h, w=.75, extra=None):
     def f(K, st, u): K.cyl((-w, 0, BZ), (w, 0, BZ), .016, 1); [K.beam((x, 0, BZ), (x, .5, BZ), .05, fit=False) for x in (-w, w)]; extra and extra(K, st)
@@ -62,7 +65,8 @@ CRL = dict(foot=(-.14, -.39, .20), toe=(-.12, -.35, 1), sole=(0, 1, .35), pole=(
 def cr(a, b, l0=12, l1=-6): return AB(dict(pos=(0, .34, .425), rot=(l0, 0, 0), spine=(14, 0, 0), leg=CRL, arm=a), dict(rot=(l1, 0, 0), spine=(-4, 0, 0), arm=b))
 m('cable-row', (135, 18), cr(H(.05, -.56, 1.26, UPT, (-.6, .2, -1)), H(.05, -.17, 1.10, UPT, (-.45, .8, -1), sc=(0, -8, 0))), crow(lambda K, st: vbar(K, mid(st), st, CR)))
 m('cable-row-wide', (145, 24), cr(H(.42, -.48, 1.28, OVER, (-1, .4, -.4)), H(.44, -.16, 1.24, OVER, (-1, .6, -.35), sc=(0, -8, 0))), crow(lambda K, st: (K.cyl(mid(st) - X * .54, mid(st) + X * .54, .0145, 1), K.cable(mid(st), CR, fit=True))))
-m('sa-cable-row', (145, 18), AB(dict(pos=(0, .34, .425), rot=(10, 0, 0), spine=(12, 0, 14), leg=CRL, armr=H(.14, -.58, 1.24, UPT, (-.5, .2, -1)), arml=dict(up=(24, 60), fore=(.2, -1, 0), el=35, pron=80, curl=.2)), dict(rot=(-4, 0, 0), spine=(-4, 0, -8), armr=H(.20, -.08, 1.08, UPT, (-.2, .8, -1), sc=(0, -8, 0)))), crow(lambda K, st: K.handle(st['armr']['grip'], st['armr']['g'], CR)))
+RP = V3(-.17, -1.15, .88)
+m('sa-cable-row', (-118, 12), AB(sit(.43, 16, armr=H(.17, -.60, 1.24, UPT, (-.05, .2, -1)), arml=ONKNEE), dict(rot=(0, 0, 0), spine=(-4, 0, 0), armr=H(.18, -.05, 1.06, UPT, (-.03, .9, -1), sc=(0, -8, 0)))), onecable(RP, (0, 1, 0)), fit=[(-.17, -1.24, .95)])
 def hrow(lean, a, b, **k): return AB(hinge(lean, .22, .80, arm=merge(a, {}), **k), dict(arm=b))
 m('bb-row', (128, 16), hrow(56, H(.33, -.56, 1.17, OVER, (-1, .5, -.6)), H(.34, -.17, 1.10, OVER, (-.8, .9, -.6), sc=(0, -8, 0))), lambda K, st, u: K.bar(mid(st), X))
 m('bb-row-under', (128, 16), hrow(50, H(.20, -.56, 1.14, UNDER, (-.2, .6, -1)), H(.20, -.17, 1.04, UNDER, (-.1, 1, -.7), sc=(0, -8, 0))), lambda K, st, u: K.bar(mid(st), X))
@@ -81,4 +85,4 @@ def inv(u):
 m('inverted-row', (118, 14), inv, lambda K, st, u: smith(K, V3(0, .29, 1.02), top=1.5, plates=()))
 m('rear-delt-row', (150, 32), AB(pronebench(35, .24, arm=H(.28, -.48, 1.06, OVER, (-1, .3, 0))), dict(arm=H(.55, -.20, 1.37, OVER, (-1, .5, .05), sc=(0, -6, 0)))), lambda K, st, u: (incl(K, st), dbs(K, st, .052)))
 m('kelso-shrug', (150, 34), AB(pronebench(42, spine=(6, 0, 0), arm=H(.22, -.46, .97, UPT, (-.5, .3, -1), sc=(0, 10, 0))), dict(spine=(-4, 0, 0), arm=H(.24, -.35, .99, UPT, (-.5, .3, -1), sc=(0, -26, 0)))), lambda K, st, u: (incl(K, st), dbs(K, st, .07)))
-for k in 'lat-pulldown close-pulldown underhand-pulldown sa-pulldown pull-up chin-up neutral-pull-up keenan-frontal keenan-sagittal lat-prayer pullover-machine'.split(): M[k]['th'] = 0
+for k in 'lat-pulldown close-pulldown underhand-pulldown sa-pulldown sa-pulldown-sagittal pull-up chin-up neutral-pull-up keenan-frontal keenan-sagittal lat-prayer pullover-machine'.split(): M[k]['th'] = 0

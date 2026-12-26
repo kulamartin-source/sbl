@@ -111,7 +111,7 @@ export function exercise(id) {
   const rel = x.own && x.base ? getEx(x.base) : null, rec = recordsCard(id), hist = historyCard(id);
   const ms = [...new Set(x.p.map((r) => muscleOf[r]).filter(Boolean))], tk = 'https://www.tiktok.com/search?q=' + encodeURIComponent((x.name + ' exercise').replace(/[()]/g, ''));
   return `<header class="top"><div><a class="back" href="#/learning" data-act="back">${ICON.back}Back</a><h1>${esc(x.name)}</h1><p class="sub">${esc(targets(x))} ${gripLine(x)}</p>${rel?.grip ? '<button class="link" data-act="toEdit">Not your grip? Change it</button>' : ''}</div></header>
-${x.pair ? `<div class="seg" role="group" aria-label="Exercise version">${[x, getEx(x.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<a href="#/exercise/${v.id}" data-act="swap"${v.id === id ? ' aria-current="page"' : ''}>${v.label}</a>`).join('')}</div>` : ''}
+${rel?.pair ? `<div class="stack"><div class="seg" role="group" aria-label="The version you do">${[rel, getEx(rel.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<button data-act="setBase" data-a="${esc(id)}" data-b="${v.id}" aria-pressed="${v.id === rel.id}">${v.label}</button>`).join('')}</div><p class="small" style="padding:0 4px">Pick the version you do. It sets the muscles for all your sets of this exercise.</p></div>` : ''}${x.pair ? `<div class="seg" role="group" aria-label="Exercise version">${[x, getEx(x.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<a href="#/exercise/${v.id}" data-act="swap"${v.id === id ? ' aria-current="page"' : ''}>${v.label}</a>`).join('')}</div>` : ''}
 ${player(x)}
 ${hist ? jump([['x-how', 'How to'], ...(rec ? [['x-rec', 'Records']] : []), ['x-hist', 'History']]) : ''}
 <section class="card" id="x-how" data-spy tabindex="-1">${x.draw ? DRAW[x.draw] : ''}${x.act ? `<h2>${esc(x.act)}</h2>` : ''}${x.why ? `<p class="soft">${esc(x.why)}</p>` : '<p class="soft">Custom exercise. You can write the setup into the note below.</p>'}${x.hard ? `<p class="small">Resistance: ${esc(x.hard)}.</p>` : ''}${x.eq ? `<p class="small">Equipment: ${esc(x.eq)}</p>` : ''}${x.basis ? `<p class="small">Based on: ${esc(x.basis)}</p>` : ''}${ms.length ? `<div class="chips">${ms.map((m) => `<a href="#/muscle/${m.id}" style="background:var(--field);color:var(--text)">Leverage and verdict: ${m.name}</a>`).join('')}</div>` : ''}</section>
@@ -131,6 +131,7 @@ const own = (el) => S.custom.find((c) => c.id === el.dataset.a);
 inputs.cName = (i) => { if (i.value.trim()) { own(i).name = i.value.trim(); save('custom'); } };
 changes.cReg = (s) => { const c = own(s); if (s.value) c.p = [s.value]; else delete c.p; save('custom'); R.render(); toast('Muscle saved.'); };
 changes.cBase = (s) => { const c = own(s); if (s.value) { c.base = s.value; delete c.p; } else { c.p = [...getEx(c.id).p]; delete c.base; } c.fixed = 1; save('custom'); R.render(); toast('Exercise saved.'); };
+acts.setBase = (b) => { const c = own(b); if (c.base === b.dataset.b) return; c.base = b.dataset.b; delete c.p; c.fixed = 1; save('custom'); R.render(); toast('Exercise saved.'); };
 acts.cDel = async (b) => {
   const id = b.dataset.a;
   if (S.active?.ex.some((e) => e.id === id) || S.routines.some((r) => r.ex.some((e) => e.id === id))) { toast('The exercise is in a routine or workout. Remove it there first.'); return; }

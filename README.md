@@ -9,7 +9,7 @@ All data stays on the phone (IndexedDB). Backup and restore are in Progress.
 
 ## What it does
 - **Workout:** routines, sets with RIR or RPE, last weights filled in, warm-up, drop and failure sets, warm-up and plate calculator, supersets, planned sets per muscle for a routine or a whole week, rest time and rep goal per exercise with a hint when to add weight, notes, new records announced right away, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
-- **Learning:** 19 muscles by fibre group, 165 exercises with an animation, a body map to tap, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
+- **Learning:** 19 muscles by fibre group, 166 exercises with an animation, a body map to tap, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
 - **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review, Hevy import, backup with a reminder.
 
 ## Files

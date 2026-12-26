@@ -117,8 +117,8 @@ body-map[tap] canvas{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border-radius:9px;background:var(--field);color:var(--text);text-decoration:none;font-weight:600;font-size:14px}
 .chips a:first-child{background:var(--text);color:var(--bg)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:var(--card)}
-.seg a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;color:var(--soft);font-weight:650;text-decoration:none}
-.seg a[aria-current]{background:var(--text);color:var(--bg)}
+.seg a,.seg button{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;color:var(--soft);font-weight:650;text-decoration:none}
+.seg a[aria-current],.seg button[aria-pressed=true]{background:var(--text);color:var(--bg)}
 ol{padding-left:22px;display:flex;flex-direction:column;gap:10px}ol li{padding-left:4px}
 .err{padding:12px;border-radius:10px;background:var(--field)}
 .links a{display:flex;align-items:center;min-height:44px;font-weight:600}
