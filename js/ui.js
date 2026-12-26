@@ -22,6 +22,9 @@ export function chartPointer(e) {
 }
 export const pills = (act, items, cur) => `<div class="pills" role="group">${items.map(([k, n]) => `<button data-act="${act}" data-a="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
 
+// Top of a page. With back there is a button that stays on the screen, the title joins it once it scrolls away, or links to the parts of the page.
+export const head = (title, { back, act = 'data-act="back"', name = title, sub = '', side = '', links = '' } = {}) => `${back ? `<div class="pin"><a class="back" href="${back}" ${act} aria-label="Back">${ICON.back}</a>${links || `<span class="bt" aria-hidden="true">${name}</span>`}</div>` : ''}<header class="top"><div>${title.startsWith('<') ? title : `<h1>${title}</h1>`}${sub}</div>${side}</header>`;
+export const gear = `<a class="gear" href="#/settings" aria-label="Settings">${ICON.settings}</a>`;
 // Links to the parts of a long page. They stay on top and show where you are.
 export const jump = (items) => `<div class="jump" role="navigation" aria-label="On this page">${items.map(([id, n]) => `<button data-act="jump" data-a="${id}">${n}</button>`).join('')}</div>`;
 acts.jump = (b) => { const s = document.getElementById(b.dataset.a); s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); s.focus({ preventScroll: true }); };
@@ -60,6 +63,30 @@ export function toast(text, action, ms = 3500) {
   if (ms) toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
+// Pulling a sheet down closes it, like in the system. A long sheet has to be at its top, a full one is pulled by its header.
+function swipe(d, full) {
+  let from = null, dy = 0;
+  const pulled = () => d.style.transform !== '';
+  d.addEventListener('touchstart', (e) => {
+    const t = e.target;
+    from = e.touches.length > 1 || d.scrollTop > 0 || t.closest('input,select,textarea') || (full && !t.closest('.dtop')) ? null : e.touches[0].clientY;
+    dy = 0;
+  }, { passive: true });
+  d.addEventListener('touchmove', (e) => {
+    if (from === null) return;
+    dy = e.touches[0].clientY - from;
+    if (dy < -6 && !pulled()) { from = null; return; }
+    if (dy > 6) { e.preventDefault(); d.style.transform = `translateY(${dy - 6}px)`; }
+  }, { passive: false });
+  const end = () => {
+    if (from === null) return;
+    from = null;
+    if (dy > 110) { d.close(); return; }
+    if (pulled()) { d.animate({ transform: [d.style.transform, 'none'] }, { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); d.style.transform = ''; }
+  };
+  d.addEventListener('touchend', end);
+  d.addEventListener('touchcancel', () => { dy = 0; end(); });
+}
 export function dialog(html, { full = false, label = '' } = {}) {
   const d = document.createElement('dialog');
   if (full) d.className = 'full';
@@ -67,7 +94,7 @@ export function dialog(html, { full = false, label = '' } = {}) {
   if (label) d.setAttribute('aria-label', label);
   d.innerHTML = html;
   document.body.append(d);
-  // Safari does not know closedby yet, so a tap outside the window is handled by hand.
+  // Safari before 27.3 does not know closedby, there a tap outside the window is handled by hand.
   if (!('closedBy' in HTMLDialogElement.prototype)) {
     d.addEventListener('click', (e) => {
       if (e.target !== d) return;
@@ -76,12 +103,21 @@ export function dialog(html, { full = false, label = '' } = {}) {
       d.close();
     });
   }
-  // The close event waits for a rendered frame, so our own closing is handled right away.
+  // The close event waits for a rendered frame, so our own closing is handled right away and the sheet slides out after that.
   const closed = new Promise((ok) => {
-    const end = () => { ok(d.returnValue); d.remove(); }, close = d.close.bind(d);
-    d.addEventListener('close', end, { once: true });
-    d.close = (v) => { if (d.open) { close(v); end(); } };
+    const close = d.close.bind(d);
+    let left = false;
+    d.addEventListener('close', () => { ok(d.returnValue); d.remove(); }, { once: true });
+    d.close = (v) => {
+      if (left || !d.open) return;
+      left = true;
+      ok(v ?? d.returnValue);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { close(); return; }
+      d.inert = true;
+      d.animate({ transform: 'translateY(calc(100% + 8px))' }, { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished.then(() => close(), () => close());
+    };
   });
+  swipe(d, full);
   d.showModal();
   return { el: d, closed };
 }
@@ -100,9 +136,10 @@ export const targets = (x) => {
 // Sets per fibre as bars. avg: {region: number} draws a mark for comparison.
 export function setBars(v, avg = {}) {
   const max = Math.max(10, ...Object.values(v), ...Object.values(avg)), w = (n) => `calc((100% - 44px) * ${(n / max).toFixed(3)})`;
-  return `<div class="bars">${MUSCLES.map((m) => [m, m.regions.filter((r) => v[r])]).filter((g) => g[1].length).map(([m, rs]) => `${m.regions.length > 1 ? `<h3>${m.name}</h3>` : ''}${rs.map((r) => `<a href="#/muscle/${m.id}">${REGIONS[r]}</a><div class="bar"><i style="width:${w(v[r])}"></i>${avg[r] ? `<b class="avg" style="left:${w(avg[r])}"></b>` : ''}<span>${num(v[r])}</span></div>`).join('')}`).join('')}</div>`;
+  return `<div class="bars">${MUSCLES.map((m) => [m, m.regions.filter((r) => v[r])]).filter((g) => g[1].length).map(([m, rs]) => `${m.regions.length > 1 ? `<h3>${m.name}</h3>` : ''}${rs.map((r) => `<a href="#/muscle/${m.id}">${REGIONS[r]}</a><div class="bar"><i class="hot" style="width:${w(v[r])}"></i>${avg[r] ? `<b class="avg" style="left:${w(avg[r])}"></b>` : ''}<span>${num(v[r])}</span></div>`).join('')}`).join('')}</div>`;
 }
 // The grip gets its own line, so a wide and a narrow row cannot be mixed up.
+export const info = (x) => `<a class="ib" href="#/exercise/${esc(x.id)}" aria-label="How to: ${esc(x.name)}">${ICON.info}</a>`;
 export const gripLine = (x) => (x.grip ? `<span class="grip">Grip: ${esc(x.grip.replace(/^./, (c) => c.toLowerCase()))}</span>` : '');
 
 // Everyday names of muscles, by the start of the fibre id.

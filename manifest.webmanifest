@@ -1,13 +1,13 @@
 {
-  "name": "Páka",
-  "short_name": "Páka",
+  "name": "SBL",
+  "short_name": "SBL",
   "description": "Workout log with muscle leverage.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#15202B",
-  "theme_color": "#15202B",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

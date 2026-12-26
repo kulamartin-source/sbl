@@ -6,7 +6,7 @@ import { CURLS, index, share, resistance } from './levers.js';
 import { leverChart, resChart, armDrawing, tricepsChart, armBars, groupName, bars, trend } from './charts.js';
 import { DRAW } from './draw.js';
 import { esc, num, num1, plural, day, ICON, setText } from './util.js';
-import { acts, inputs, changes, picks, R, search, starts, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast, jump, pills, effort, setName } from './ui.js';
+import { acts, inputs, changes, picks, R, search, starts, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast, jump, pills, head, effort, setName } from './ui.js';
 import { addToWorkout } from './v-train.js';
 import { history, records, repMax, series, SERIES } from './stats.js';
 import { thumb, player, toggle } from './anim.js';
@@ -21,7 +21,7 @@ const muscleLink = (m) => `<a href="#/muscle/${m.id}"><span><b>${m.name}</b><spa
 let q = '', view = null;
 function results() {
   if (!q.trim() && view) return `${atlas(view)}<div class="list">${musclesOf(view).map(muscleLink).join('')}</div>`;
-  if (!q.trim()) return `${atlas()}<div class="list">${MUSCLES.map(muscleLink).join('')}</div><h2 style="padding:8px 4px 0">All exercises</h2><div class="list">${[...EXERCISES, ...S.custom.map((c) => getEx(c.id))].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(exLink).join('')}</div>`;
+  if (!q.trim()) return `${atlas()}<div class="list">${MUSCLES.map(muscleLink).join('')}</div><h2 class="sec">All exercises</h2><div class="list">${[...EXERCISES, ...S.custom.map((c) => getEx(c.id))].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(exLink).join('')}</div>`;
   const words = norm(q).split(' ').filter(Boolean);
   const ms = MUSCLES.filter((m) => { const t = norm([m.name, m.sub, ...m.regions.map((r) => REGIONS[r]), ...m.actions.flat()].join(' ')); return words.every((w) => starts(t, w)); }), xs = search(q);
   if (!ms.length && !xs.length) return '<div class="list"><p class="empty">Nothing found. Try a muscle, a fibre group or another exercise name.</p></div>';
@@ -29,7 +29,7 @@ function results() {
 }
 export const learn = (part) => {
   view = GROUPS[part] ? part : null;
-  return `<header class="top"><h1>Learning</h1></header><label><span class="sr">Search muscles, fibres or exercises</span><input type="search" data-inp="learnQ" value="${esc(q)}" placeholder="Muscle, fibres or exercise" autocomplete="off" enterkeyhint="search"></label><div id="res" style="display:flex;flex-direction:column;gap:14px">${results()}</div>`;
+  return `${head('Learning')}<label><span class="sr">Search muscles, fibres or exercises</span><input type="search" data-inp="learnQ" value="${esc(q)}" placeholder="Muscle, fibres or exercise" autocomplete="off" enterkeyhint="search"></label><div id="res" style="display:flex;flex-direction:column;gap:14px">${results()}</div>`;
 };
 inputs.learnQ = (i) => { q = i.value; document.getElementById('res').innerHTML = results(); };
 
@@ -72,14 +72,14 @@ export function muscle(id) {
   const m = MUSCLES.find((x) => x.id === id);
   if (!m) return learn();
   const best = new Set(m.fibres.flatMap((f) => f[2])), more = [...EXERCISES, ...S.custom.map((c) => getEx(c.id))].filter((x) => !best.has(x.id) && x.p.some((r) => m.regions.includes(r)));
-  return `<header class="top"><div><a class="back" href="#/learning" data-act="back">${ICON.back}Back</a><h1>${m.name}</h1></div></header>
+  return `${head(m.name, { back: '#/learning' })}
 <section class="card"><h2>${MANY.has(id) ? 'What they do' : 'What it does'}</h2>${m.lead ? `<p class="soft">${esc(m.lead)}</p>` : ''}<dl class="facts">${m.actions.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>
-<section class="card"><h2>${MANY.has(id) ? 'How to isolate them' : 'How to isolate it'}</h2>${m.fibres.map(([r, act, xs]) => `<div class="fib">${fibreMap(r, m.regions, REGIONS[r])}<h3>${REGIONS[r]}</h3><p class="small">${esc(act)}</p><div class="chips">${xs.map((x) => `<a href="#/exercise/${x}">${esc(getEx(x).name)}</a>`).join('')}</div></div>`).join('')}<p class="small">The first choice is light.</p></section>
+<section class="card"><h2>${MANY.has(id) ? 'How to isolate them' : 'How to isolate it'}</h2>${m.fibres.map(([r, act, xs]) => `<div class="fib">${fibreMap(r, m.regions, REGIONS[r])}<h3>${REGIONS[r]}</h3><p class="small">${esc(act)}</p><div class="chips best">${xs.map((x) => `<a href="#/exercise/${x}">${esc(getEx(x).name)}</a>`).join('')}</div></div>`).join('')}<p class="small">The first choice is light.</p></section>
 ${m.charts.map(chart).join('')}
 ${m.verdict ? verdict(m.verdict()) : ''}
 ${m.extra ? `<section class="card"><h2>${esc(m.extra[0])}</h2><p class="soft">${esc(m.extra[1])}</p></section>` : ''}
 <section class="card"><h2>How much to trust this</h2><dl class="facts">${m.trust.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${m.src.length ? `<div class="links">${m.src.map((s) => `<a href="${SOURCES[s][1]}" target="_blank" rel="noopener">${SOURCES[s][0]}</a>`).join('')}</div><p class="small">The studies were found through PubMed.</p>` : ''}</section>
-${more.length ? `<h2 style="padding:6px 4px 0">More exercises</h2><div class="list">${more.map(exLink).join('')}</div>` : ''}`;
+${more.length ? `<h2 class="sec">More exercises</h2><div class="list">${more.map(exLink).join('')}</div>` : ''}`;
 }
 
 /* ---------- exercise ---------- */
@@ -111,20 +111,19 @@ acts.exMany = () => { many = true; R.render(); };
 picks.exercise = (k) => { if (k === sel) return; sel = k; document.getElementById('x-rec').outerHTML = recordsCard(exId); };
 export function exercise(id) {
   const x = getEx(id);
-  if (x.missing) return `<header class="top"><h1>Exercise not found</h1></header><a class="back" href="#/learning">${ICON.back}Learning</a>`;
+  if (x.missing) return head('Exercise not found', { back: '#/learning' });
   if (exId !== id) { exId = id; sel = -1; many = false; span = 'all'; }
   const rel = x.own && x.base ? getEx(x.base) : null, rec = recordsCard(id), hist = historyCard(id);
   const ms = [...new Set(x.p.map((r) => muscleOf[r]).filter(Boolean))], tk = 'https://www.tiktok.com/search?q=' + encodeURIComponent((x.name + ' exercise').replace(/[()]/g, ''));
-  return `<header class="top"><div><a class="back" href="#/learning" data-act="back">${ICON.back}Back</a><h1>${esc(x.name)}</h1><p class="sub">${esc(targets(x))} ${gripLine(x)}</p>${rel?.grip ? '<button class="link" data-act="toEdit">Not your grip? Change it</button>' : ''}</div></header>
+  return `${head(esc(x.name), { back: '#/learning', links: hist && jump([['x-how', 'How to'], ...(rec ? [['x-rec', 'Records']] : []), ['x-hist', 'History']]), sub: `<p class="sub">${esc(targets(x))} ${gripLine(x)}</p>${rel?.grip ? '<button class="link" data-act="toEdit" style="margin-top:8px">Not your grip? Change it</button>' : ''}` })}
 ${rel?.pair ? `<div class="stack"><div class="seg" role="group" aria-label="The version you do">${[rel, getEx(rel.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<button data-act="setBase" data-a="${esc(id)}" data-b="${v.id}" aria-pressed="${v.id === rel.id}">${v.label}</button>`).join('')}</div><p class="small" style="padding:0 4px">Pick the version you do. It sets the muscles for all your sets of this exercise.</p></div>` : ''}${x.pair ? `<div class="seg" role="group" aria-label="Exercise version">${[x, getEx(x.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<a href="#/exercise/${v.id}" data-act="swap"${v.id === id ? ' aria-current="page"' : ''}>${v.label}</a>`).join('')}</div>` : ''}
 ${player(x)}
-${hist ? jump([['x-how', 'How to'], ...(rec ? [['x-rec', 'Records']] : []), ['x-hist', 'History']]) : ''}
-<section class="card" id="x-how" data-spy tabindex="-1">${x.draw ? DRAW[x.draw] : ''}${x.act ? `<h2>${esc(x.act)}</h2>` : ''}${x.why ? `<p class="soft">${esc(x.why)}</p>` : '<p class="soft">Custom exercise. You can write the setup into the note below.</p>'}${x.hard ? `<p class="small">Resistance: ${esc(x.hard)}.</p>` : ''}${x.eq ? `<p class="small">Equipment: ${esc(x.eq)}</p>` : ''}${x.basis ? `<p class="small">Based on: ${esc(x.basis)}</p>` : ''}${ms.length ? `<div class="chips">${ms.map((m) => `<a href="#/muscle/${m.id}" style="background:var(--field);color:var(--text)">Leverage and verdict: ${m.name}</a>`).join('')}</div>` : ''}</section>
+<section class="card" id="x-how" data-spy tabindex="-1">${x.draw ? DRAW[x.draw] : ''}${x.act ? `<h2>${esc(x.act)}</h2>` : ''}${x.why ? `<p class="soft">${esc(x.why)}</p>` : '<p class="soft">Custom exercise. You can write the setup into the note below.</p>'}${x.hard ? `<p class="small">Resistance: ${esc(x.hard)}.</p>` : ''}${x.eq ? `<p class="small">Equipment: ${esc(x.eq)}</p>` : ''}${x.basis ? `<p class="small">Based on: ${esc(x.basis)}</p>` : ''}${ms.length ? `<div class="chips">${ms.map((m) => `<a href="#/muscle/${m.id}">Leverage and verdict: ${m.name}</a>`).join('')}</div>` : ''}</section>
 ${x.steps.length ? `<section class="card"><h2>How to, step by step</h2>${rel ? `<p class="small">Taken from the related exercise <a href="#/exercise/${rel.id}">${esc(rel.name)}</a>, details may differ.</p>` : ''}<ol>${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="err"><strong>Common mistake:</strong> ${esc(x.err)}</p>${x.note ? `<p class="small">${esc(x.note)}</p>` : ''}</section>` : ''}
 <section class="card"><label for="note"><h2>My settings</h2></label><input id="note" data-inp="note" data-a="${esc(id)}" value="${esc(S.notes[id] ?? '')}" maxlength="200" placeholder="For example pulley 14, cuff 2nd hole" autocomplete="off"><p class="small">Shown with the exercise in every workout.</p></section>
 <button class="primary" data-act="addEx" data-a="${esc(id)}">${S.active ? 'Add to the workout in progress' : 'Start a workout with this exercise'}</button>
 ${rec}${hist}
-<section class="card"><h2>Videos${x.src ? ' and sources' : ''}</h2><div class="links">${(x.src ?? []).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${esc(tk)}" target="_blank" rel="noopener">Search ${esc(x.name)} on TikTok</a></div><p class="small">${player(x) ? 'Animation rendered for Páka from the <a href="https://www.z-anatomy.com" target="_blank" rel="noopener">Z-Anatomy</a> model (BodyParts3D), licence <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.' : ''}</p></section>
+<section class="card"><h2>Videos${x.src ? ' and sources' : ''}</h2><div class="links">${(x.src ?? []).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}<a href="${esc(tk)}" target="_blank" rel="noopener">Search ${esc(x.name)} on TikTok</a></div><p class="small">${player(x) ? 'Animation rendered for SBL from the <a href="https://www.z-anatomy.com" target="_blank" rel="noopener">Z-Anatomy</a> model (BodyParts3D), licence <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.' : ''}</p></section>
 ${x.own ? `<section class="card" id="edit"><h2>Edit custom exercise</h2><label>Name<input data-inp="cName" data-a="${esc(id)}" value="${esc(x.name)}" maxlength="80" autocomplete="off"></label><label>Same movement as<select data-chg="cBase" data-a="${esc(id)}">${baseOptions(x.base)}</select></label><p class="small">Sets the grip, muscles and how to. Pick the version you really do, for example the wide or the narrow row.</p><label>Main muscle<select data-chg="cReg" data-a="${esc(id)}">${regionOptions(S.custom.find((c) => c.id === id).p?.[0] ?? '', rel ? 'Same as ' + rel.name : 'Not set')}</select></label>${S.workouts.some((w) => w.ex.some((e) => e.id === id)) ? '' : `<button class="danger" data-act="cDel" data-a="${esc(id)}">Delete exercise</button>`}</section>` : ''}`;
 }
 inputs.note = (i) => { const v = i.value.trim(); if (v) S.notes[i.dataset.a] = v; else delete S.notes[i.dataset.a]; save('notes'); };

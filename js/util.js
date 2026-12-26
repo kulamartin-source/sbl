@@ -25,11 +25,12 @@ export const duration = (ms) => { const m = Math.max(1, Math.round(ms / 60000));
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 const svg = (d, size = 24, w = 2) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const solid = (d) => svg(d).replace('fill="none" stroke="currentColor"', 'fill="currentColor"');
 export const ICON = {
-  workout: svg('<path d="M3 12h2M19 12h2M6 7v10M9 5v14M15 5v14M18 7v10M9 12h6"/>'),
-  learning: svg('<path d="M4 18 18 6M4 18h16M13 18a8 8 0 0 0-2.6-5.6"/>'),
-  progress: svg('<path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"/>'),
-  back: svg('<path d="M15 5l-7 7 7 7"/>', 18),
+  workout: solid('<rect x="1.2" y="9.3" width="2.8" height="5.4" rx="1.3"/><rect x="4.9" y="5.8" width="3.8" height="12.4" rx="1.7"/><rect x="8" y="10.7" width="8" height="2.6"/><rect x="15.3" y="5.8" width="3.8" height="12.4" rx="1.7"/><rect x="20" y="9.3" width="2.8" height="5.4" rx="1.3"/>'),
+  learning: solid('<path d="M11.2 6.5C9.3 5.1 6.9 4.5 3.9 4.5c-.9 0-1.6.7-1.6 1.6v10.6c0 .9.7 1.5 1.6 1.5 2.9 0 5.3.5 7.3 1.7zM12.8 6.5c1.9-1.4 4.3-2 7.3-2 .9 0 1.6.7 1.6 1.6v10.6c0 .9-.7 1.5-1.6 1.5-2.9 0-5.3.5-7.3 1.7z"/>'),
+  progress: solid('<rect x="3" y="12.5" width="4.6" height="7.5" rx="1.5"/><rect x="9.7" y="8.3" width="4.6" height="11.7" rx="1.5"/><rect x="16.4" y="4" width="4.6" height="16" rx="1.5"/>'),
+  back: svg('<path d="M14.5 5l-7 7 7 7"/>', 22, 2.4),
   next: svg('<path d="M9 5l7 7-7 7"/>', 18),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 3),
   play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>', 20),
@@ -40,7 +41,9 @@ export const ICON = {
   grab: svg('<path d="M5 8h14M5 12h14M5 16h14"/>', 22),
   out: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>', 20),
   turn: svg('<path d="M4 10c0-2 3.6-4 8-4s8 2 8 4-3.6 4-8 4h-3M12 11l-3 3 3 3"/>', 20),
-  settings: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', 20),
+  settings: svg('<circle cx="12" cy="12" r="6.4" stroke-width="2.2"/><circle cx="12" cy="12" r="2.1"/><path stroke-width="3.4" stroke-linecap="butt" d="M12 2v3.2M12 18.8V22M2 12h3.2M18.8 12H22M4.93 4.93l2.26 2.26M16.81 16.81l2.26 2.26M4.93 19.07l2.26-2.26M16.81 7.19l2.26-2.26"/>'),
+  info: svg('<path d="M12 11v6"/><circle cx="12" cy="7.3" r=".7" fill="currentColor"/>', 24, 2.4),
+  start: solid('<path d="M7 4.9v14.2c0 1 1.1 1.6 2 1.1l11-7.1c.8-.5.8-1.7 0-2.2L9 3.8c-.9-.5-2 .1-2 1.1z"/>').replaceAll('"24"', '"17"'),
 };
 
 // One set as text, used in history and in the Previous column.

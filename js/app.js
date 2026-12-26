@@ -21,14 +21,16 @@ R.render = () => {
   const [p, a] = parts(), y = scrollY, same = shown === location.hash;
   if (!same) scrolls[shown] = y;
   $('app').innerHTML = (ROUTES[p] ?? home)(a);
-  document.querySelectorAll('nav a').forEach((l) => { if (l.dataset.tab === (TAB[p] ?? 'workout')) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
+  document.querySelectorAll('nav a').forEach((l, i) => { if (l.dataset.tab === (TAB[p] ?? 'workout')) { l.setAttribute('aria-current', 'page'); l.parentElement.style.setProperty('--i', i); } else l.removeAttribute('aria-current'); });
   R.rest();
   // stay: the next screen is the same picture from closer up, so the page does not move.
   scrollTo(0, same || R.stay ? y : R.forward ? 0 : scrolls[location.hash] ?? 0);
+  // Only on the way in: going back with a swipe is animated by the system.
+  if (!same && !R.stay && R.forward && shown !== null && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('app').animate({ opacity: [0, 1], translate: ['0 10px', '0 0'] }, { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
   R.stay = false;
   shown = location.hash;
   spy();
-  document.title = ($('app').querySelector('h1')?.textContent || 'Workout') + ' | Páka';
+  document.title = ($('app').querySelector('h1')?.textContent || 'Workout') + ' | SBL';
 };
 
 history.scrollRestoration = 'manual';
@@ -50,12 +52,15 @@ document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) R.rest(); });
 setInterval(() => R.rest(), 500);
 
-document.querySelector('nav').innerHTML = [['workout', 'Workout', '#/'], ['learning', 'Learning', '#/learning'], ['progress', 'Progress', '#/progress']].map(([k, n, h]) => `<a href="${h}" data-tab="${k}">${ICON[k]}${n}</a>`).join('');
+// The keyboard covers the bottom of the screen, sheets move above it.
+visualViewport?.addEventListener('resize', () => { const v = visualViewport; document.documentElement.style.setProperty('--kb', v.scale > 1.01 ? '0px' : Math.max(0, Math.round(document.documentElement.clientHeight - v.height - v.offsetTop)) + 'px'); });
+
+document.querySelector('nav').innerHTML = '<i></i>' + [['workout', 'Workout', '#/'], ['learning', 'Learning', '#/learning'], ['progress', 'Progress', '#/progress']].map(([k, n, h]) => `<a href="${h}" data-tab="${k}">${ICON[k]}${n}</a>`).join('');
 onError.fn = () => toast('Saving failed. Check the free space on your phone.', null, 0);
 
 try { await load(); R.render(); } catch (e) {
   console.error(e);
-  $('app').innerHTML = '<header class="top"><h1>The data cannot be opened</h1></header><p>The browser did not allow storage. Páka does not work in a private window, open it in a normal Safari window or from the Home Screen.</p>';
+  $('app').innerHTML = '<header class="top"><h1>The data cannot be opened</h1></header><p>The browser did not allow storage. SBL does not work in a private window, open it in a normal Safari window or from the Home Screen.</p>';
 }
 
 // Offline: the app is stored on the phone, a new version is offered in a bar.

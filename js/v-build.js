@@ -1,7 +1,7 @@
 // Routine builder: days and split, muscles by priority, exercises in order, saving as routines.
 import { S, save, getEx } from './store.js';
 import { esc, plural, uid, ICON } from './util.js';
-import { acts, changes, R, go, toast, dialog, pickExercise, pills, jump, setBars, EFFORTS, fxPlan, fxSelect } from './ui.js';
+import { acts, changes, R, go, toast, dialog, pickExercise, pills, jump, head as pageHead, setBars, EFFORTS, fxPlan, fxSelect } from './ui.js';
 import { GROUPS, SPLITS, NAMES, SHORT, DAYS, offers, freq, calendar, recommend, tidy, build, minutes } from './builder.js';
 import { SOURCES } from './muscles.js';
 import { volume } from './stats.js';
@@ -23,7 +23,7 @@ const times = (f) => String(Math.round(f * 10) / 10);
 const src = (k, t) => `<a href="${SOURCES[k][1]}" target="_blank" rel="noopener">${t}</a>`;
 const STEPS = [['', 'Days'], ['muscles', 'Muscles'], ['workouts', 'Workouts']];
 const steps = (cur) => `<div class="seg three" role="navigation" aria-label="Steps">${STEPS.map(([k, n], i) => `<a href="#/build${k && '/' + k}"${k === cur ? ' aria-current="step"' : ''}>${i + 1}. ${n}</a>`).join('')}</div>`;
-const head = (cur) => `<header class="top"><div><a class="back" href="#/">${ICON.back}Workout</a><h1>Build a plan</h1></div></header>${steps(cur)}`;
+const head = (cur, links) => `${pageHead('Build a plan', { back: '#/', act: '', links })}${steps(cur)}`;
 
 export const builder = (step) => (step === 'muscles' ? muscles() : step === 'workouts' ? workouts() : days());
 
@@ -120,7 +120,7 @@ function option(id, slot, o) {
 }
 function card(w, o, i, fx) {
   const own = !o.opts.includes(o.id), held = o.fx.some((s, k) => s[0] !== fx[k][0]), key = `${w.key}:${o.s.id}`;
-  return `<section class="card slot"><div class="exhead" style="padding:0"><div><h3>${i + 1}. ${o.g.name}</h3><p class="small">${o.s.act}</p></div><button class="second" data-act="bOther" data-a="${o.s.id}">Other</button><button class="second danger" data-act="bCut" data-a="${key}" aria-label="Remove ${o.g.name}, ${o.s.act}">Remove</button></div>
+  return `<section class="card slot"><div class="exhead"><div><h3>${i + 1}. ${o.g.name}</h3><p class="small">${o.s.act}</p></div><button class="second" data-act="bOther" data-a="${o.s.id}">Other</button><button class="second danger" data-act="bCut" data-a="${key}" aria-label="Remove ${o.g.name}, ${o.s.act}">Remove</button></div>
 <div class="opts" role="group" aria-label="${o.g.name}, ${o.s.act}">${[...(own ? [o.id] : []), ...o.opts].map((id) => option(id, o.s.id, o)).join('')}</div>${held ? `<p class="small">Here ${fxPlan(o.fx)}. One rep stays in reserve, a failed one would not be safe.</p>` : ''}</section>`;
 }
 const WHY = { time: 'no time left', cut: 'removed', used: 'already in the workout' };
@@ -136,7 +136,7 @@ function workouts() {
   ws.forEach((w) => { const v = volume([{ start: 0, ex: w.items.map((o) => ({ id: o.id, sets: o.fx.map(() => ({})) })) }], 0, 1, getEx); Object.keys(v).forEach((r) => { week[r] = (week[r] ?? 0) + v[r] * w.f; }); });
   Object.keys(week).forEach((r) => { week[r] = Math.round(week[r] * 2) / 2; });
   const n = ws.length;
-  return `${head('workouts')}${jump([['b-sets', 'Sets'], ...ws.map((w) => ['b-' + w.key, w.name]), ['b-week', 'Week']])}
+  return `${head('workouts', jump([['b-sets', 'Sets'], ...ws.map((w) => ['b-' + w.key, w.name]), ['b-week', 'Week']]))}
 <section class="card" id="b-sets" data-spy tabindex="-1"><h2>${SPLITS[c.split][0]}, each muscle ${times(f)}× a week</h2><h3>Sets of each exercise</h3>${fx.map((s, i) => `<div class="setfx"><span>Set ${i + 1}</span>${fxSelect(s, `data-chg="bFx" data-a="${i}"`, 'Effort of set ' + (i + 1))}</div>`).join('')}
 <div class="row"><button class="second" data-act="bSets" data-a="-1"${fx.length > 1 ? '' : ' disabled'}>Remove set</button><button class="second" data-act="bSets" data-a="1"${fx.length < 5 ? '' : ' disabled'}>Add set</button></div>${c.fx ? `<button class="second" data-act="bStd">Back to recommended: ${fxPlan(std)}</button>` : ''}
 <p class="soft">${why(f)} Muscles grow a little more the closer you get to failure (${src('robinson', 'Robinson 2024')}), yet stopping one or two reps short gave the same growth over eight weeks (${src('refaloGrow', 'Refalo 2024')}). The exact numbers of sets are my estimate from these studies, no study tested this plan.</p>
