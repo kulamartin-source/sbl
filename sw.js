@@ -1,5 +1,5 @@
 // Offline copy of the app. VERSION and FILES are written by test/stamp.mjs.
-const VERSION = '12fbefd8cf';
+const VERSION = 'b9482260ca';
 const FILES = ["./","manifest.webmanifest","css/app.css","js/anim.js","js/app.js","js/atlas.js","js/atlasmap.js","js/body.js","js/bodymap.js","js/builder.js","js/charts.js","js/draw.js","js/exercises.js","js/hevy.js","js/levers.js","js/media.js","js/muscles.js","js/stats.js","js/store.js","js/ui.js","js/util.js","js/v-build.js","js/v-learn.js","js/v-progress.js","js/v-stats.js","js/v-train.js","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","anim/thumbs.webp","anim/body-arm-back-id.webp","anim/body-arm-back.webp","anim/body-arm-front-id.webp","anim/body-arm-front.webp","anim/body-back-id.webp","anim/body-back.webp","anim/body-calf-id.webp","anim/body-calf.webp","anim/body-chest-id.webp","anim/body-chest.webp","anim/body-core-id.webp","anim/body-core.webp","anim/body-glutes-id.webp","anim/body-glutes.webp","anim/body-id.webp","anim/body-shin-id.webp","anim/body-shin.webp","anim/body-thigh-front-id.webp","anim/body-thigh-front.webp","anim/body.webp"];
 const ANIM = 'paka-anim'; // animations have their own cache, a new version of the app does not throw them away. The names keep the app's first name, Páka: a rename would download them again.
 

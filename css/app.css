@@ -39,7 +39,7 @@ nav,.rest,.back,.gear,.jump,#toast{background:linear-gradient(rgba(66,66,71,.6),
 #edge{position:fixed;inset:0 0 auto;z-index:3;height:max(1px,env(safe-area-inset-top,0px));background:#000;pointer-events:none}
 #edge::after{content:"";position:absolute;inset:100% 0 auto;height:calc(var(--clear) + 74px);background:linear-gradient(#000 var(--clear),rgba(0,0,0,.7) calc(var(--clear) + 32px),transparent);opacity:0}
 body::after{content:"";position:fixed;inset:auto 0 0;z-index:3;height:calc(var(--foot) + 26px);background:linear-gradient(transparent,rgba(0,0,0,.78) 45%,#000);pointer-events:none}
-@supports (animation-timeline:scroll()){#edge::after,.bt{animation:show linear both;animation-timeline:scroll(root);animation-range:0 36px}.bt{animation-range:44px 84px}}
+@supports (animation-timeline:scroll()) and (animation-range:0% 100%){#edge::after,.bt{animation:show linear both;animation-timeline:scroll(root);animation-range:0 36px}.bt{animation-range:44px 84px}}
 @keyframes show{from{opacity:0}to{opacity:1}}
 .top{padding:14px 4px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .top>div{flex:1;min-width:0}
