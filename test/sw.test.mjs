@@ -43,6 +43,6 @@ test('a new version keeps animations and drops the old app', async () => {
   await w.get('anim/gone.webp?v=1');
   assert.equal(w.store.get('paka-anim').size, 1, 'failed downloads are not saved');
   await w.fire('install'); await w.fire('activate');
-  assert.deepEqual([...w.store.keys()].filter((k) => !/^paka-[0-9a-f]{10}$/.test(k)).sort(), ['paka-anim', 'paka-fonts', 'someone-else']);
-  assert.equal(w.store.size, 4);
+  assert.deepEqual([...w.store.keys()].filter((k) => !/^paka-[0-9a-f]{10}$/.test(k)).sort(), ['paka-anim', 'someone-else'], 'the web font of the old design goes too');
+  assert.equal(w.store.size, 3);
 });

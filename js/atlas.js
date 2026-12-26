@@ -38,7 +38,7 @@ export function twoLines(n) {
 }
 
 // Neighbours get different shades, so one can tell where a muscle ends.
-const TONES = [[255, 138, 116], [214, 98, 84], [255, 176, 152]], LIT = [255, 206, 190], REST = [150, 86, 80];
+const TONES = [[255, 125, 97], [214, 90, 68], [255, 168, 144]], LIT = [255, 206, 190], REST = [138, 78, 66];
 const tone = (view) => { const rs = regionsOf(view); return (r) => (rs.includes(r) ? TONES[rs.indexOf(r) % 3] : null); };
 
 // An arm is shown alone. After a tap on the other one the picture is mirrored.

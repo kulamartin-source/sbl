@@ -57,7 +57,7 @@ export function replaceAll(data) {
 }
 export const backup = () => ({ app: 'paka', v: 1, exported: new Date().toISOString(), workouts: S.workouts, routines: S.routines, custom: S.custom, notes: S.notes, rest: S.rest, body: S.body, effort: S.effort, bars: S.bars, rests: S.rests, goals: S.goals, autoGoal: S.autoGoal, plan: S.plan });
 export function checkBackup(d) {
-  if (!d || d.app !== 'paka' || !Array.isArray(d.workouts)) throw new Error('This is not a Páka backup.');
+  if (!d || d.app !== 'paka' || !Array.isArray(d.workouts)) throw new Error('This is not an SBL backup.');
   if (!d.workouts.every((w) => w && w.id && Number.isFinite(w.start) && Array.isArray(w.ex))) throw new Error('The backup is damaged, some workouts cannot be read.');
   return { workouts: d.workouts, routines: d.routines ?? [], custom: d.custom ?? [], notes: d.notes ?? {}, rest: d.rest ?? 180, body: Array.isArray(d.body) ? d.body.filter((b) => /^\d{4}-\d\d-\d\d$/.test(b?.d)) : [], effort: d.effort === 'rpe' ? 'rpe' : 'rir', bars: d.bars ?? {}, rests: d.rests ?? {}, goals: d.goals ?? {}, autoGoal: d.autoGoal !== false, plan: d.plan ?? null, saved: { at: Date.parse(d.exported) || 0, later: 0 } };
 }
