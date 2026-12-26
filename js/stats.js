@@ -47,6 +47,13 @@ export function advice(sets, [lo, hi]) {
   const l = work(sets).filter((s) => s.t !== 'd' && s.reps > 0).map((s) => s.reps);
   return !l.length ? '' : l.every((r) => r >= hi) ? 'up' : l[0] < lo ? 'down' : 'reps';
 }
+// Warm-up sets by share of the working weight. Rounded to what can be loaded, never lighter than the empty bar, steps that end up the same are left out.
+const WARM = { 1: [[0.6, 6]], 2: [[0.5, 8], [0.75, 4]], 3: [[0.5, 8], [0.7, 4], [0.85, 2]] };
+export function warmups(kg, n, bar = 0) {
+  const step = kg < 20 ? 1 : 2.5, out = [];
+  for (const [p, reps] of WARM[n]) { const w = Math.max(bar, Math.round(kg * p / step) * step); if (w > (out.at(-1)?.kg ?? 0) && w < kg) out.push({ kg: w, reps }); }
+  return out;
+}
 export const tonnage = (sets) => work(sets).reduce((a, s) => a + (s.kg || 0) * (s.reps || 0), 0);
 export const allSets = (w) => w.ex.flatMap((e) => e.sets);
 export const METRICS = {

@@ -5,10 +5,12 @@ import { MUSCLES, REGIONS, SOURCES, elbowVerdict, muscleOf } from '../js/muscles
 import { CURLS, ELBOW, index, share, arm, resistance } from '../js/levers.js';
 import { DRAW } from '../js/draw.js';
 import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase } from '../js/hevy.js';
-import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice } from '../js/stats.js';
+import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups } from '../js/stats.js';
 import { trend, columns } from '../js/charts.js';
 import { MEDIA } from '../js/media.js';
 import { KEYS, BOX, W, H } from '../js/bodymap.js';
+import { parseNum, plain } from '../js/util.js';
+import { S, checkBackup, unsaved } from '../js/store.js';
 import { existsSync, readFileSync } from 'node:fs';
 
 test('library: links, fibres and texts fit', () => {
@@ -179,6 +181,33 @@ test('body map knows every muscle that can be seen', () => {
   assert.deepEqual(Object.keys(REGIONS).filter((r) => !KEYS.includes(r)).sort(), hidden.sort());
   KEYS.forEach((k) => { const [side, l, t, r, b] = BOX[k]; assert.ok(REGIONS[k] && (side === 0 || side === 1) && l < r && t < b && r < W && b < H, k); });
   ['anim/body.webp', 'anim/body-id.webp'].forEach((f) => assert.ok(existsSync(new URL('../' + f, import.meta.url))));
+});
+
+test('numbers survive the way into an input and back', () => {
+  [0, 0.25, 7.5, 62.5, 999, 1000, 1800, 12345.67].forEach((v) => assert.equal(parseNum(plain(v)), v));
+  assert.equal(plain(null), ''); assert.equal(plain(undefined), '');
+});
+
+test('warm-up sets', () => {
+  const l = (...a) => warmups(...a).map((s) => [s.kg, s.reps]);
+  assert.deepEqual(l(100, 3, 20), [[50, 8], [70, 4], [85, 2]]);
+  assert.deepEqual(l(30, 3, 20), [[20, 8], [25, 2]], 'never under the empty bar, no step twice');
+  assert.deepEqual(l(20, 3, 20), [], 'the empty bar needs no warm-up');
+  assert.deepEqual(l(7.5, 2), [[4, 8], [6, 4]]);
+  assert.deepEqual(l(1, 3), [[1, 8]].slice(1), 'nothing as heavy as the working set');
+  for (let kg = 1; kg <= 300; kg += 0.5) for (const n of [1, 2, 3]) { const w = l(kg, n); assert.ok(w.every(([k], i) => k > 0 && k < kg && (!i || k > w[i - 1][0])), `${kg} ${n}`); }
+});
+
+test('backup reminder counts only what cannot be imported again', () => {
+  const W = (id, end, src) => ({ id, start: end - 10, end, ex: [], ...(src ? { src } : {}) }), old = { ...S };
+  S.workouts = [W('a', 100), W('b', 200), W('c', 300, 'hevy')];
+  S.saved = { at: 0, later: 0 }; assert.equal(unsaved(), 2);
+  S.saved = { at: 150, later: 0 }; assert.equal(unsaved(), 1);
+  Object.assign(S, old);
+  const d = { app: 'paka', workouts: [] };
+  assert.deepEqual(checkBackup({ ...d, exported: '2026-12-26T10:00:00.000Z' }).saved, { at: Date.UTC(2026, 11, 26, 10), later: 0 });
+  assert.deepEqual(checkBackup(d).saved, { at: 0, later: 0 }); assert.deepEqual(checkBackup(d).goals, {}); assert.deepEqual(checkBackup(d).rests, {});
+  assert.throws(() => checkBackup({ workouts: [] }));
 });
 
 test('double progression', () => {

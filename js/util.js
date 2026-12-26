@@ -12,6 +12,8 @@ export const parseNum = (s) => {
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
+// A number as text for an input. No thousands separator, parseNum would take the comma for a decimal one.
+export const plain = (v) => (v == null ? '' : String(Math.round(v * 100) / 100));
 export const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`;
 export const sets = (n) => plural(n, 'set');
 const df = new Intl.DateTimeFormat(L, { weekday: 'short', day: 'numeric', month: 'short' });

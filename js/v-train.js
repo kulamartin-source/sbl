@@ -1,15 +1,15 @@
 // Workout: overview, workout in progress, routines, history.
-import { S, save, putWorkouts, delWorkout, getEx, last } from './store.js';
-import { esc, num, num1, parseNum, plural, sets as nSets, day, date, clock, duration, uid, ICON, setText } from './util.js';
-import { acts, inputs, changes, R, go, ask, toast, dialog, pickExercise, targets, gripLine, chevron, effort, setName } from './ui.js';
-import { best, plates, tonnage, allSets, volume, advice } from './stats.js';
+import { S, save, putWorkouts, delWorkout, getEx, last, unsaved } from './store.js';
+import { esc, num, num1, parseNum, plural, sets as nSets, day, date, clock, duration, uid, ICON, setText, plain as str } from './util.js';
+import { acts, inputs, changes, R, go, ask, toast, dialog, pickExercise, targets, gripLine, chevron, effort, setName, setBars, pills } from './ui.js';
+import { best, plates, tonnage, allSets, volume, advice, warmups } from './stats.js';
+import { MUSCLES, REGIONS } from './muscles.js';
 import { setsMap } from './body.js';
 import { toRoutine } from './hevy.js';
 import { thumb } from './anim.js';
 
 let editMode = false, audio = null, lock = null;
 const blank = (warm) => ({ kg: '', reps: '', rir: '', sec: '', ...(warm ? { warm: true } : {}) });
-const str = (v) => (v == null ? '' : num(v).replace(/\s/g, ''));
 
 /* ---------- home ---------- */
 const routineOf = (w) => S.routines.find((x) => x.id === w.rid) ?? S.routines.find((x) => x.name === w.name);
@@ -24,7 +24,7 @@ export function home() {
   return `<header class="top"><h1>Workout</h1></header>
 ${install ? '<section class="card"><h2>Add Páka to your Home Screen first</h2><p class="soft">In Safari tap Share, then Add to Home Screen, and open it from there from now on. Workouts logged here in Safari would not carry over.</p></section>' : ''}
 ${S.workouts.length ? '' : `<section class="card"><h2>Bring your history from Hevy</h2><p class="soft">In Hevy open Profile, Settings, Export &amp; Import Data and tap Export Workouts. Save the file to your phone and choose it here.</p>${importButton('primary')}<p class="small">Páka also builds routines from it and fills in your last weights.</p></section>`}
-${r.map((x) => { const l = lastRun(x); return `<section class="card"><div class="exhead" style="padding:0"><div><h2>${esc(x.name)}</h2><p class="small">${l ? 'Last done ' + day(l.start) : 'Not done yet'}</p></div><a href="#/r/${esc(x.id)}">Edit</a></div><p class="soft">${x.ex.map((e) => esc(getEx(e.id).name)).join(', ') || 'No exercises yet'}</p><button class="primary" data-act="startRoutine" data-a="${esc(x.id)}">Start ${esc(x.name)}</button></section>`; }).join('')}
+${unsaved() >= 8 && Date.now() > S.saved.later ? `<section class="card"><h2>Save a backup</h2><p class="soft">${plural(unsaved(), 'workout')} ${S.saved.at ? 'since the last one ' + day(S.saved.at) : 'and no backup yet'}. Everything is only on this phone, a file in Files or iCloud Drive keeps it safe.</p><div class="row"><button class="second" data-act="backupLater">In two weeks</button><button class="primary" data-act="export">Save backup</button></div></section>` : ''}${r.map((x) => { const l = lastRun(x); return `<section class="card"><div class="exhead" style="padding:0"><div><h2>${esc(x.name)}</h2><p class="small">${l ? 'Last done ' + day(l.start) : 'Not done yet'}</p></div><a href="#/r/${esc(x.id)}">Edit</a></div><p class="soft">${x.ex.map((e) => esc(getEx(e.id).name)).join(', ') || 'No exercises yet'}</p><button class="primary" data-act="startRoutine" data-a="${esc(x.id)}">Start ${esc(x.name)}</button></section>`; }).join('')}
 <div class="row"><button class="second" data-act="startEmpty">Empty workout</button><button class="second" data-act="newRoutine">New routine</button></div>
 ${S.workouts.length ? `<h2 style="padding:6px 4px 0">Recent workouts</h2><div class="list">${S.workouts.slice(0, 5).map(wline).join('')}</div>${S.workouts.length > 5 ? `<a class="back" href="#/history" style="padding:0 4px">Full history, ${plural(S.workouts.length, 'workout')} ${chevron}</a>` : ''}` : ''}`;
 }
@@ -80,7 +80,7 @@ const doneText = () => {
 const restOf = (id) => S.rests[id] ?? S.rest;
 const SAY = { up: 'Every set got to the top last time, add a little weight.', down: 'The first set was below it last time, take a little weight off.', reps: 'Keep the weight, try to add a rep.' };
 const goalText = (id) => (S.goals[id] ? `Goal ${S.goals[id][0]} to ${S.goals[id][1]} reps` : 'Set a rep goal');
-const goalLine = (id, prev) => { const a = S.goals[id] && advice(prev, S.goals[id]); return `<p class="goal"><button class="link" data-act="goal" data-id="${esc(id)}">${goalText(id)}</button>${a ? `<span>${SAY[a]}</span>` : ''}</p>`; };
+const goalLine = (id, prev, warm) => { const a = S.goals[id] && advice(prev, S.goals[id]); return `<p class="goal"><button class="link" data-act="goal" data-id="${esc(id)}">${goalText(id)}</button>${warm}${a ? `<span>${SAY[a]}</span>` : ''}</p>`; };
 
 // Machines and bars loaded with plates.
 const LOADED = /barbell|smith|ez bar|trap bar|t bar|landmine|plate loaded|leg press|belt squat/i;
@@ -93,13 +93,15 @@ function groupOf(i) {
   while (b < l.length - 1 && l[b].ss) b++;
   return Array.from({ length: b - a + 1 }, (_, k) => a + k);
 }
+// Nothing done yet, no warm-up in the plan and the exercise uses weight.
+const cold = (e, x, prev) => !S.active.edit && !e.sets.some((s) => s.warm || s.done) && (!/body weight/i.test(x.eq) || prev.some((s) => s.kg));
 function exCard(e, ei) {
   const x = getEx(e.id), prev = prevOf(e), time = x.kind === 'time', note = S.notes[e.id];
   let no = 0;
   const rpe = S.effort === 'rpe', g = groupOf(ei), part = g.length > 1 ? g.indexOf(ei) + 1 : 0;
   const f = (i, k, label, ph) => `<input class="${e.sets[i].done ? 'done' : ''}" inputmode="${k === 'kg' || k === 'rir' ? 'decimal' : 'numeric'}" autocomplete="off" data-inp="set" data-a="${ei}" data-b="${i}" data-k="${k}" value="${esc(k === 'rir' && rpe ? flip(e.sets[i][k]) : e.sets[i][k])}" placeholder="${esc(ph)}" aria-label="${label}, row ${i + 1}">`;
   return `<section class="card ex${part ? ' ss' : ''}" id="ex-${ei}">${part ? `<p class="sslab">Superset, ${part} of ${g.length}</p>` : ''}<div class="exhead">${thumb(x)}<div><h2>${esc(x.name)}</h2><p class="small">${esc(targets(x))} ${gripLine(x)}</p></div><a href="#/exercise/${esc(e.id)}">How to</a></div>
-${note ? `<p class="mynote">${esc(note)}</p>` : ''}${time ? '' : goalLine(e.id, prev)}
+${note ? `<p class="mynote">${esc(note)}</p>` : ''}${time ? '' : goalLine(e.id, prev, cold(e, x, prev) ? `<button class="link" data-act="warmUp" data-a="${ei}">Add warm-up</button>` : '')}
 ${editMode ? `<div class="tools"><button data-act="exUp" data-a="${ei}" aria-label="Move up"${ei ? '' : ' disabled'}>${ICON.up}</button><button data-act="exDown" data-a="${ei}" aria-label="Move down"${ei < S.active.ex.length - 1 ? '' : ' disabled'}>${ICON.down}</button><button data-act="exSwap" data-a="${ei}">Replace</button><button class="danger" data-act="exDel" data-a="${ei}">Remove</button></div>${ei < S.active.ex.length - 1 ? `<div class="tools"><button data-act="exLink" data-a="${ei}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}` : ''}
 <div class="log"><span class="h"><span class="sr">Set</span></span><span class="h l">Previous</span><span class="h">kg</span><span class="h">${time ? 's' : 'Reps'}</span><span class="h">${rpe ? 'RPE' : 'RIR'}</span><span class="h"><span class="sr">Done</span></span>
 ${e.sets.map((s, i) => { const g = ghost(e, i, prev); if (!s.warm) no++; return `<button class="no${s.warm || s.t ? ' warm' : ''}" data-act="setKind" data-a="${ei}" data-b="${i}" aria-label="${setName(s, no)}, change type">${s.warm ? 'W' : s.t ? s.t.toUpperCase() : no}</button><span class="prev">${g.p ? setText(g.p) : '–'}</span>${f(i, 'kg', 'Weight in kg', g.kg)}${time ? f(i, 'sec', 'Time in seconds', g.sec) : f(i, 'reps', 'Reps', g.reps)}${f(i, 'rir', rpe ? 'Effort, RPE' : 'Reps in reserve', '')}<button class="tick" data-act="tick" data-a="${ei}" data-b="${i}" aria-pressed="${!!s.done}" aria-label="Set done">${ICON.check}</button>`; }).join('')}</div>
@@ -141,16 +143,37 @@ function plateView(kg, bar) {
   const names = [...new Set(side)].map((p) => { const n = side.filter((q) => q === p).length; return (n > 1 ? n + ' × ' : '') + num(p); }).join(' + ');
   return `<svg viewBox="0 0 ${Math.max(200, x + 30)} 100" aria-hidden="true" style="width:100%;height:100px"><path d="M4 50H${x + 22}" stroke="#D5DEE3" stroke-width="6" stroke-linecap="round"/><path d="M22 40V60" stroke="#D5DEE3" stroke-width="5" stroke-linecap="round"/>${draw}</svg><p><strong class="big">${rest < 0 ? 'Lighter than the bar' : names || 'Empty bar'}</strong>${side.length ? ' <span class="soft">kg ' + (one ? 'on the one end' : 'on each side') + '</span>' : ''}</p>${rest > 0 ? `<p class="soft">${num(rest)} kg cannot be loaded, the closest is ${num(kg - rest)} kg.</p>` : ''}`;
 }
+const barOf = (id, eq) => S.bars[id] ?? (/t bar|landmine/i.test(eq) ? -1 : /barbell|smith/i.test(eq) ? 20 : /ez bar/i.test(eq) ? 10 : /trap bar/i.test(eq) ? 25 : 0);
 let pl = null;
 acts.plates = async (b) => {
   const ei = +b.dataset.a, e = S.active.ex[ei], x = getEx(e.id), i = Math.max(0, e.sets.findIndex((s) => !s.done)), g = ghost(e, i, prevOf(e)), kg = parseNum(e.sets[i].kg) || parseNum(g.kg) || 60;
-  pl = { id: e.id, kg, bar: S.bars[e.id] ?? (/t bar|landmine/i.test(x.eq) ? -1 : /barbell|smith/i.test(x.eq) ? 20 : /ez bar/i.test(x.eq) ? 10 : /trap bar/i.test(x.eq) ? 25 : 0) };
+  pl = { id: e.id, kg, bar: barOf(e.id, x.eq) };
   const { closed } = dialog(`<div class="stack"><h2>Plates</h2><p class="small">${esc(x.name)}</p><div class="two"><label>Total, kg<input inputmode="decimal" autocomplete="off" data-inp="plKg" value="${str(kg)}"></label><label>Bar<select data-chg="plBar">${BARS.map(([v, n]) => `<option value="${v}"${v === pl.bar ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div><div id="plates">${plateView(kg, pl.bar)}</div><div class="row"><button class="second" data-act="closeDialog">Close</button><button class="primary" data-act="closeDialog" data-a="use">Use it</button></div></div>`, { label: 'Plates' });
   if ((await closed) === 'use' && !e.sets[i].done && pl.kg) { e.sets[i].kg = str(pl.kg); upd(); }
 };
 const plUpd = () => { document.getElementById('plates').innerHTML = plateView(pl.kg, pl.bar); };
 inputs.plKg = (i) => { pl.kg = parseNum(i.value) ?? 0; plUpd(); };
 changes.plBar = (s) => { pl.bar = +s.value; S.bars[pl.id] = pl.bar; save('bars'); plUpd(); };
+
+/* ---------- warm-up ---------- */
+let wu = null;
+const wuView = () => {
+  const l = wu.kg ? warmups(wu.kg, wu.n, wu.bar) : [];
+  return `<div class="pills" role="group" aria-label="Number of warm-up sets">${[1, 2, 3].map((n) => `<button data-act="wuN" data-a="${n}" aria-pressed="${n === wu.n}"${n === wu.n && wu.kg ? ' autofocus' : ''}>${nSets(n)}</button>`).join('')}</div>${l.length ? `<table class="hist">${l.map((s, i) => `<tr><td>Warm-up ${i + 1}</td><td>${Math.round(s.kg / wu.kg * 100)} %</td><td>${setText(s)}</td></tr>`).join('')}</table>` : `<p class="soft">${wu.kg ? 'Too light to need a warm-up set.' : 'Fill in the weight of your first working set.'}</p>`}<div class="row"><button class="second" data-act="closeDialog">Cancel</button><button class="primary" data-act="closeDialog" data-a="add"${l.length ? '' : ' disabled'}>Add</button></div>`;
+};
+acts.warmUp = async (b) => {
+  const ei = +b.dataset.a, e = S.active.ex[ei], x = getEx(e.id), kg = parseNum(e.sets[0].kg) || parseNum(ghost(e, 0, prevOf(e)).kg) || 0;
+  wu = { kg, n: ei ? 2 : 3, bar: Math.max(0, barOf(e.id, x.eq)) };
+  const { closed } = dialog(`<div class="stack"><h2>Warm-up sets</h2><p class="small">${esc(x.name)}. They do not count in volume or records.</p><label>Working weight, kg<input inputmode="decimal" autocomplete="off" data-inp="wuKg" value="${kg ? str(kg) : ''}"></label><div id="wu" class="stack">${wuView()}</div></div>`, { label: 'Warm-up sets' });
+  if ((await closed) !== 'add') return;
+  // A new working weight goes to the sets that are still empty.
+  if (wu.kg !== kg) e.sets.forEach((s) => { if (s.kg === '') s.kg = str(wu.kg); });
+  e.sets.unshift(...warmups(wu.kg, wu.n, wu.bar).map((s) => ({ ...blank(true), kg: str(s.kg), reps: str(s.reps) })));
+  upd();
+};
+const wuUpd = () => { document.getElementById('wu').innerHTML = wuView(); };
+inputs.wuKg = (i) => { wu.kg = parseNum(i.value) ?? 0; wuUpd(); };
+acts.wuN = (b) => { wu.n = +b.dataset.a; wuUpd(); document.querySelector(`[data-act=wuN][data-a="${wu.n}"]`).focus(); };
 acts.setAdd = (b) => { S.active.ex[+b.dataset.a].sets.push(blank()); upd(); };
 acts.setDel = async (b) => { const l = S.active.ex[+b.dataset.a].sets; if (l.at(-1).done && !(await ask('Remove a finished set?', 'The last set is already ticked.', 'Remove set', true))) return; l.pop(); upd(); };
 const move = (i, d) => { const l = S.active.ex; [l[i - 1], l[i], l[i + d]].forEach((e) => { if (e) delete e.ss; }); [l[i], l[i + d]] = [l[i + d], l[i]]; upd(); };
@@ -249,8 +272,19 @@ export function routine(id) {
 ${r.ex.map((e, i) => `<section class="card${e.ss || r.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !r.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead" style="padding:0">${thumb(getEx(e.id))}<div><h2>${esc(getEx(e.id).name)}</h2><p class="small">${esc(targets(getEx(e.id)))} ${gripLine(getEx(e.id))}</p></div><a href="#/exercise/${esc(e.id)}">How to</a></div>${getEx(e.id).kind === 'time' ? '' : `<p class="goal" style="padding:0"><button class="link" data-act="goal" data-id="${esc(e.id)}">${goalText(e.id)}</button></p>`}<div class="tools" style="padding:0"><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="-1" aria-label="Remove set"${e.sets > 1 ? '' : ' disabled'}>−</button><span style="align-self:center;min-width:64px;text-align:center;font-weight:650">${nSets(e.sets)}</span><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="1" aria-label="Add set">+</button><button data-act="rMove" data-r="${esc(id)}" data-a="${i}" aria-label="Move up"${i ? '' : ' disabled'}>${ICON.up}</button><button class="danger" data-act="rDel" data-r="${esc(id)}" data-a="${i}">Remove</button></div>${i < r.ex.length - 1 ? `<div class="tools" style="padding:0"><button data-act="rLink" data-r="${esc(id)}" data-a="${i}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}</section>`).join('')}
 <button class="second" data-act="rAdd" data-r="${esc(id)}">Add exercise</button>
 ${r.ex.length ? `<button class="primary" data-act="startRoutine" data-a="${esc(id)}">Start ${esc(r.name)}</button>` : ''}
-<button class="danger" data-act="rDelete" data-r="${esc(id)}">Delete routine</button>`;
+${r.ex.length ? planCard(r) : ''}
+<div class="row"><button class="second" data-act="rCopy" data-r="${esc(id)}">Duplicate routine</button><button class="second danger" data-act="rDelete" data-r="${esc(id)}">Delete routine</button></div>`;
 }
+// What the plan trains before you do it: one routine, or a week with every routine once.
+let whole = false;
+const planned = (rs) => volume(rs.map((r) => ({ start: 0, ex: r.ex.map((e) => ({ id: e.id, sets: Array(e.sets).fill({}) })) })), 0, 1, getEx);
+function planCard(r) {
+  const many = S.routines.filter((x) => x.ex.length).length > 1, all = whole && many, v = planned(all ? S.routines : [r]);
+  const gaps = MUSCLES.flatMap((m) => { const no = m.regions.filter((q) => !v[q]); return no.length === m.regions.length ? [[m, m.name.toLowerCase()]] : no.map((q) => [m, `${m.name.toLowerCase()} (${REGIONS[q].toLowerCase()})`]); });
+  return `<section class="card"><h2>Planned sets</h2>${many ? pills('plan', [['one', 'This routine'], ['all', 'All routines once']], all ? 'all' : 'one') : ''}${setsMap(v, all ? [5, 10] : [3, 6])}${all || !many ? (gaps.length ? `<p class="soft">No sets: ${gaps.map(([m, n]) => `<a href="#/muscle/${m.id}">${n}</a>`).join(', ')}</p>` : '<p class="soft">Every muscle gets at least some work.</p>') : ''}${setBars(v)}<p class="small">A set where the muscle only helps counts as half.</p></section>`;
+}
+acts.plan = (b) => { whole = b.dataset.a === 'all'; R.render(); };
+acts.rCopy = (b) => { const r = rOf(b), c = { ...structuredClone(r), id: 'r-' + uid(), name: r.name + ' copy' }; S.routines.splice(S.routines.indexOf(r) + 1, 0, c); save('routines'); go('#/r/' + c.id); toast('Routine duplicated.'); };
 const rOf = (b) => S.routines.find((x) => x.id === b.dataset.r);
 const rUpd = () => { save('routines'); R.render(); };
 acts.newRoutine = () => { const r = { id: 'r-' + uid(), name: 'New routine', ex: [] }; S.routines.push(r); save('routines'); go('#/r/' + r.id); };

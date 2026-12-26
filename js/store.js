@@ -3,9 +3,9 @@ import { EXERCISES } from './exercises.js';
 import { rebase } from './hevy.js';
 
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
-// body: [{d: '2026-12-26', weight, waist, …}] newest first. effort: rir or rpe, sets always store reps in reserve. bars, rests, goals: bar weight, seconds of rest and [lowest, highest] reps per exercise.
-export const S = { workouts: [], routines: [], custom: [], notes: {}, active: null, rest: 180, body: [], effort: 'rir', bars: {}, rests: {}, goals: {} };
-const KV = ['routines', 'custom', 'notes', 'active', 'rest', 'body', 'effort', 'bars', 'rests', 'goals'];
+// body: [{d: '2026-12-26', weight, waist, …}] newest first. effort: rir or rpe, sets always store reps in reserve. bars, rests, goals: bar weight, seconds of rest and [lowest, highest] reps per exercise. saved: when the last backup was made and until when the reminder keeps quiet.
+export const S = { workouts: [], routines: [], custom: [], notes: {}, active: null, rest: 180, body: [], effort: 'rir', bars: {}, rests: {}, goals: {}, saved: { at: 0, later: 0 } };
+const KV = ['routines', 'custom', 'notes', 'active', 'rest', 'body', 'effort', 'bars', 'rests', 'goals', 'saved'];
 let db;
 
 const req = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -59,8 +59,11 @@ export const backup = () => ({ app: 'paka', v: 1, exported: new Date().toISOStri
 export function checkBackup(d) {
   if (!d || d.app !== 'paka' || !Array.isArray(d.workouts)) throw new Error('This is not a Páka backup.');
   if (!d.workouts.every((w) => w && w.id && Number.isFinite(w.start) && Array.isArray(w.ex))) throw new Error('The backup is damaged, some workouts cannot be read.');
-  return { workouts: d.workouts, routines: d.routines ?? [], custom: d.custom ?? [], notes: d.notes ?? {}, rest: d.rest ?? 180, body: Array.isArray(d.body) ? d.body.filter((b) => /^\d{4}-\d\d-\d\d$/.test(b?.d)) : [], effort: d.effort === 'rpe' ? 'rpe' : 'rir', bars: d.bars ?? {}, rests: d.rests ?? {}, goals: d.goals ?? {} };
+  return { workouts: d.workouts, routines: d.routines ?? [], custom: d.custom ?? [], notes: d.notes ?? {}, rest: d.rest ?? 180, body: Array.isArray(d.body) ? d.body.filter((b) => /^\d{4}-\d\d-\d\d$/.test(b?.d)) : [], effort: d.effort === 'rpe' ? 'rpe' : 'rir', bars: d.bars ?? {}, rests: d.rests ?? {}, goals: d.goals ?? {}, saved: { at: Date.parse(d.exported) || 0, later: 0 } };
 }
+
+// Workouts logged here since the last backup. Those from Hevy can be imported again.
+export const unsaved = () => S.workouts.filter((w) => w.src !== 'hevy' && w.end > S.saved.at).length;
 
 // Exercise by id. A custom one with base inherits fibres, grip and setup from the library exercise.
 export function getEx(id) {

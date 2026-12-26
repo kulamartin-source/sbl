@@ -87,6 +87,11 @@ export const targets = (x) => {
   x.p.forEach((r) => { const m = muscleOf[r]; if (!m) return; if (!by.has(m)) by.set(m, []); by.get(m).push(r); });
   return [...by].map(([m, rs]) => (rs.length === m.regions.length ? m.name : `${m.name}: ${rs.map((r) => REGIONS[r].toLowerCase()).join(', ')}`)).join('. ') || 'No muscle set';
 };
+// Sets per fibre as bars. avg: {region: number} draws a mark for comparison.
+export function setBars(v, avg = {}) {
+  const max = Math.max(10, ...Object.values(v), ...Object.values(avg)), w = (n) => `calc((100% - 44px) * ${(n / max).toFixed(3)})`;
+  return `<div class="bars">${MUSCLES.map((m) => [m, m.regions.filter((r) => v[r])]).filter((g) => g[1].length).map(([m, rs]) => `${m.regions.length > 1 ? `<h3>${m.name}</h3>` : ''}${rs.map((r) => `<a href="#/muscle/${m.id}">${REGIONS[r]}</a><div class="bar"><i style="width:${w(v[r])}"></i>${avg[r] ? `<b class="avg" style="left:${w(avg[r])}"></b>` : ''}<span>${num(v[r])}</span></div>`).join('')}`).join('')}</div>`;
+}
 // The grip gets its own line, so a wide and a narrow row cannot be mixed up.
 export const gripLine = (x) => (x.grip ? `<span class="grip">Grip: ${esc(x.grip.replace(/^./, (c) => c.toLowerCase()))}</span>` : '');
 
