@@ -42,6 +42,11 @@ export function history(workouts, exId) {
 /* ---------- totals, records, streaks ---------- */
 const DAY = 86400000;
 export const work = (sets) => sets.filter((s) => !s.warm);
+// Double progression: reps go up within the range first, weight only after every set got to the top of it.
+export function advice(sets, [lo, hi]) {
+  const l = work(sets).filter((s) => s.t !== 'd' && s.reps > 0).map((s) => s.reps);
+  return !l.length ? '' : l.every((r) => r >= hi) ? 'up' : l[0] < lo ? 'down' : 'reps';
+}
 export const tonnage = (sets) => work(sets).reduce((a, s) => a + (s.kg || 0) * (s.reps || 0), 0);
 export const allSets = (w) => w.ex.flatMap((e) => e.sets);
 export const METRICS = {

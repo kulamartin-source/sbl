@@ -5,7 +5,7 @@ import { MUSCLES, REGIONS, SOURCES, elbowVerdict, muscleOf } from '../js/muscles
 import { CURLS, ELBOW, index, share, arm, resistance } from '../js/levers.js';
 import { DRAW } from '../js/draw.js';
 import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase } from '../js/hevy.js';
-import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage } from '../js/stats.js';
+import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice } from '../js/stats.js';
 import { trend, columns } from '../js/charts.js';
 import { MEDIA } from '../js/media.js';
 import { KEYS, BOX, W, H } from '../js/bodymap.js';
@@ -179,4 +179,13 @@ test('body map knows every muscle that can be seen', () => {
   assert.deepEqual(Object.keys(REGIONS).filter((r) => !KEYS.includes(r)).sort(), hidden.sort());
   KEYS.forEach((k) => { const [side, l, t, r, b] = BOX[k]; assert.ok(REGIONS[k] && (side === 0 || side === 1) && l < r && t < b && r < W && b < H, k); });
   ['anim/body.webp', 'anim/body-id.webp'].forEach((f) => assert.ok(existsSync(new URL('../' + f, import.meta.url))));
+});
+
+test('double progression', () => {
+  const l = (...r) => r.map((reps) => ({ kg: 50, reps }));
+  assert.equal(advice(l(10, 10, 11), [6, 10]), 'up');
+  assert.equal(advice(l(10, 9, 8), [6, 10]), 'reps');
+  assert.equal(advice(l(5, 5, 4), [6, 10]), 'down');
+  assert.equal(advice([{ kg: 20, reps: 5, warm: true }, ...l(10, 10), { kg: 30, reps: 4, t: 'd' }], [6, 10]), 'up', 'warm-ups and drop sets do not count');
+  assert.equal(advice([], [6, 10]), '');
 });

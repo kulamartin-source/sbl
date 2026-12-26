@@ -61,7 +61,7 @@ changes.restore = async (i) => {
   try {
     const d = JSON.parse(await f.text());
     checkBackup(d);
-    if (!(await ask('Restore from backup?', `The backup has ${plural(d.workouts.length, 'workout')}. It replaces everything you have in the app now (${plural(S.workouts.length, 'workout')}).`, 'Restore', true))) return;
+    if (!(await ask('Restore from backup?', `The backup has ${plural(d.workouts.length, 'workout')}. It replaces everything you have in the app now (${plural(S.workouts.length, 'workout')})${S.active ? ' and discards the workout in progress' : ''}.`, 'Restore', true))) return;
     await replaceAll(d); toast('Backup restored.'); R.render();
   } catch (e) { toast(e instanceof SyntaxError ? 'The file cannot be read. Choose a backup in JSON format.' : e.message, null, 6000); }
 };

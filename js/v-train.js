@@ -2,7 +2,7 @@
 import { S, save, putWorkouts, delWorkout, getEx, last } from './store.js';
 import { esc, num, num1, parseNum, plural, sets as nSets, day, date, clock, duration, uid, ICON, setText } from './util.js';
 import { acts, inputs, changes, R, go, ask, toast, dialog, pickExercise, targets, gripLine, chevron, effort, setName } from './ui.js';
-import { best, plates, tonnage, allSets, volume } from './stats.js';
+import { best, plates, tonnage, allSets, volume, advice } from './stats.js';
 import { setsMap } from './body.js';
 import { toRoutine } from './hevy.js';
 import { thumb } from './anim.js';
@@ -78,6 +78,9 @@ const doneText = () => {
   return n ? `${a.edit ? '' : duration(Date.now() - a.start) + ', '}${kg ? num(Math.round(kg)) + ' kg, ' : ''}${d} of ${plural(n, 'set')} done` : 'Add the first exercise';
 };
 const restOf = (id) => S.rests[id] ?? S.rest;
+const SAY = { up: 'Every set got to the top last time, add a little weight.', down: 'The first set was below it last time, take a little weight off.', reps: 'Keep the weight, try to add a rep.' };
+const goalText = (id) => (S.goals[id] ? `Goal ${S.goals[id][0]} to ${S.goals[id][1]} reps` : 'Set a rep goal');
+const goalLine = (id, prev) => { const a = S.goals[id] && advice(prev, S.goals[id]); return `<p class="goal"><button class="link" data-act="goal" data-id="${esc(id)}">${goalText(id)}</button>${a ? `<span>${SAY[a]}</span>` : ''}</p>`; };
 
 // Machines and bars loaded with plates.
 const LOADED = /barbell|smith|ez bar|trap bar|t bar|landmine|plate loaded|leg press|belt squat/i;
@@ -96,7 +99,7 @@ function exCard(e, ei) {
   const rpe = S.effort === 'rpe', g = groupOf(ei), part = g.length > 1 ? g.indexOf(ei) + 1 : 0;
   const f = (i, k, label, ph) => `<input class="${e.sets[i].done ? 'done' : ''}" inputmode="${k === 'kg' || k === 'rir' ? 'decimal' : 'numeric'}" autocomplete="off" data-inp="set" data-a="${ei}" data-b="${i}" data-k="${k}" value="${esc(k === 'rir' && rpe ? flip(e.sets[i][k]) : e.sets[i][k])}" placeholder="${esc(ph)}" aria-label="${label}, row ${i + 1}">`;
   return `<section class="card ex${part ? ' ss' : ''}" id="ex-${ei}">${part ? `<p class="sslab">Superset, ${part} of ${g.length}</p>` : ''}<div class="exhead">${thumb(x)}<div><h2>${esc(x.name)}</h2><p class="small">${esc(targets(x))} ${gripLine(x)}</p></div><a href="#/exercise/${esc(e.id)}">How to</a></div>
-${note ? `<p class="mynote">${esc(note)}</p>` : ''}
+${note ? `<p class="mynote">${esc(note)}</p>` : ''}${time ? '' : goalLine(e.id, prev)}
 ${editMode ? `<div class="tools"><button data-act="exUp" data-a="${ei}" aria-label="Move up"${ei ? '' : ' disabled'}>${ICON.up}</button><button data-act="exDown" data-a="${ei}" aria-label="Move down"${ei < S.active.ex.length - 1 ? '' : ' disabled'}>${ICON.down}</button><button data-act="exSwap" data-a="${ei}">Replace</button><button class="danger" data-act="exDel" data-a="${ei}">Remove</button></div>${ei < S.active.ex.length - 1 ? `<div class="tools"><button data-act="exLink" data-a="${ei}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}` : ''}
 <div class="log"><span class="h"><span class="sr">Set</span></span><span class="h l">Previous</span><span class="h">kg</span><span class="h">${time ? 's' : 'Reps'}</span><span class="h">${rpe ? 'RPE' : 'RIR'}</span><span class="h"><span class="sr">Done</span></span>
 ${e.sets.map((s, i) => { const g = ghost(e, i, prev); if (!s.warm) no++; return `<button class="no${s.warm || s.t ? ' warm' : ''}" data-act="setKind" data-a="${ei}" data-b="${i}" aria-label="${setName(s, no)}, change type">${s.warm ? 'W' : s.t ? s.t.toUpperCase() : no}</button><span class="prev">${g.p ? setText(g.p) : '–'}</span>${f(i, 'kg', 'Weight in kg', g.kg)}${time ? f(i, 'sec', 'Time in seconds', g.sec) : f(i, 'reps', 'Reps', g.reps)}${f(i, 'rir', rpe ? 'Effort, RPE' : 'Reps in reserve', '')}<button class="tick" data-act="tick" data-a="${ei}" data-b="${i}" aria-pressed="${!!s.done}" aria-label="Set done">${ICON.check}</button>`; }).join('')}</div>
@@ -243,7 +246,7 @@ export function routine(id) {
   const r = S.routines.find((x) => x.id === id);
   if (!r) return `<header class="top"><h1>Routine not found</h1></header><a class="back" href="#/">${ICON.back}Workouts</a>`;
   return `<header class="top"><div style="flex:1"><a class="back" href="#/" data-act="back">${ICON.back}Back</a><label><span class="sr">Routine name</span><input class="wname" data-inp="rname" data-r="${esc(id)}" value="${esc(r.name)}" autocomplete="off"></label><p class="sub">Changes save themselves.</p></div></header>
-${r.ex.map((e, i) => `<section class="card${e.ss || r.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !r.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead" style="padding:0">${thumb(getEx(e.id))}<div><h2>${esc(getEx(e.id).name)}</h2><p class="small">${esc(targets(getEx(e.id)))} ${gripLine(getEx(e.id))}</p></div><a href="#/exercise/${esc(e.id)}">How to</a></div><div class="tools" style="padding:0"><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="-1" aria-label="Remove set"${e.sets > 1 ? '' : ' disabled'}>−</button><span style="align-self:center;min-width:64px;text-align:center;font-weight:650">${nSets(e.sets)}</span><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="1" aria-label="Add set">+</button><button data-act="rMove" data-r="${esc(id)}" data-a="${i}" aria-label="Move up"${i ? '' : ' disabled'}>${ICON.up}</button><button class="danger" data-act="rDel" data-r="${esc(id)}" data-a="${i}">Remove</button></div>${i < r.ex.length - 1 ? `<div class="tools" style="padding:0"><button data-act="rLink" data-r="${esc(id)}" data-a="${i}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}</section>`).join('')}
+${r.ex.map((e, i) => `<section class="card${e.ss || r.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !r.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead" style="padding:0">${thumb(getEx(e.id))}<div><h2>${esc(getEx(e.id).name)}</h2><p class="small">${esc(targets(getEx(e.id)))} ${gripLine(getEx(e.id))}</p></div><a href="#/exercise/${esc(e.id)}">How to</a></div>${getEx(e.id).kind === 'time' ? '' : `<p class="goal" style="padding:0"><button class="link" data-act="goal" data-id="${esc(e.id)}">${goalText(e.id)}</button></p>`}<div class="tools" style="padding:0"><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="-1" aria-label="Remove set"${e.sets > 1 ? '' : ' disabled'}>−</button><span style="align-self:center;min-width:64px;text-align:center;font-weight:650">${nSets(e.sets)}</span><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="1" aria-label="Add set">+</button><button data-act="rMove" data-r="${esc(id)}" data-a="${i}" aria-label="Move up"${i ? '' : ' disabled'}>${ICON.up}</button><button class="danger" data-act="rDel" data-r="${esc(id)}" data-a="${i}">Remove</button></div>${i < r.ex.length - 1 ? `<div class="tools" style="padding:0"><button data-act="rLink" data-r="${esc(id)}" data-a="${i}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}</section>`).join('')}
 <button class="second" data-act="rAdd" data-r="${esc(id)}">Add exercise</button>
 ${r.ex.length ? `<button class="primary" data-act="startRoutine" data-a="${esc(id)}">Start ${esc(r.name)}</button>` : ''}
 <button class="danger" data-act="rDelete" data-r="${esc(id)}">Delete routine</button>`;
@@ -292,6 +295,14 @@ export function restBar(onTrain) {
 acts.restAdd = (b) => { S.active.restEnd += b.dataset.a * 1000; save('active'); R.rest(); };
 acts.restSkip = () => { stopRest(); save('active'); R.rest(); };
 acts.restSet = (b) => { S.rest = Math.min(600, Math.max(15, S.rest + +b.dataset.a)); save('rest'); R.render(); };
+const RANGES = [[3, 5], [4, 6], [5, 8], [6, 10], [8, 12], [10, 15], [12, 20], [15, 30]];
+acts.goal = async (b) => {
+  const id = b.dataset.id, cur = S.goals[id];
+  const { closed } = dialog(`<div class="stack"><h2>Rep goal</h2><p class="small">${esc(getEx(id).name)}. Add reps within the range first. Once every set gets to the top of it, Páka tells you to add weight.</p><div class="pills">${RANGES.map(([l, h], i) => `<button data-act="closeDialog" data-a="g${i}" aria-pressed="${cur?.[0] === l && cur?.[1] === h}">${l} to ${h}</button>`).join('')}</div>${cur ? '<button class="second" data-act="closeDialog" data-a="none">No goal</button>' : ''}<button class="second" data-act="closeDialog">Cancel</button></div>`, { label: 'Rep goal' });
+  const r = await closed;
+  if (r === 'none') delete S.goals[id]; else if (r?.[0] === 'g') S.goals[id] = RANGES[+r.slice(1)]; else return;
+  save('goals'); R.render();
+};
 acts.restEx = async (b) => {
   const id = S.active.ex[+b.dataset.a].id, cur = S.rests[id];
   const { closed } = dialog(`<div class="stack"><h2>Rest after a set</h2><p class="small">${esc(getEx(id).name)}, remembered for next time.</p><button class="pick" data-act="closeDialog" data-a="r0" aria-pressed="${cur === undefined}"><span><b>Same as the others</b><span>${clock(S.rest)} now, set at the bottom of the screen</span></span></button><div class="pills">${[45, 60, 90, 120, 150, 180, 240, 300].map((t) => `<button data-act="closeDialog" data-a="r${t}" aria-pressed="${cur === t}">${clock(t)}</button>`).join('')}</div><button class="second" data-act="closeDialog">Cancel</button></div>`, { label: 'Rest after a set' });
