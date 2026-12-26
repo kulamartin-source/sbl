@@ -11,11 +11,13 @@ All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 - **Plan builder:** pick 2 to 7 days a week and get splits that train every muscle 2 to 3.5 times, tick and order your muscles, choose from up to three exercises for each movement and save the result as routines. Sets and effort follow the frequency and can be changed.
 - **Workout:** routines, sets with RIR or RPE, last weights filled in, warm-up, drop and failure sets, warm-up and plate calculator, supersets, planned sets per muscle for a routine or a whole week, rest time and rep goal per exercise (automatic: one rep more than the best with that weight, or a range with a hint when to add weight), notes, new records announced right away, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
 - **Learning:** 19 muscles by fibre group, 166 exercises with an animation, a body to tap: it zooms in on that part and names its muscles, with the deeper ones uncovered on one side, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
+- **Know-how**, a part of Learning: planes of motion, cable setup with a pulley you can move to see where the rep gets hardest, which part of a movement belongs to which muscle, muscles over two joints and the carb mouth rinse. Every page ends with a verdict, sources and what in it is measured.
 - **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review.
 - **Settings:** RIR or RPE, automatic rep goal, backup with a reminder, offline animations, Hevy import.
 
 ## Files
 - `js/levers.js` measured leverage and what is computed from it, `js/muscles.js` muscle pages and sources, `js/exercises.js` exercise library, `js/draw.js` drawings
+- `js/knowhow.js` know-how topics, their sources and the cable geometry, `js/v-know.js` their pages
 - `js/hevy.js` CSV import, `js/stats.js` volume and one rep max, `js/store.js` storage
 - `js/builder.js` splits, choice and order of exercises, sets and effort
 - `js/v-build.js`, `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js`, `js/v-stats.js` screens, `js/anim.js` animation player, `js/ui.js` dialogs and search, `js/app.js` routing
