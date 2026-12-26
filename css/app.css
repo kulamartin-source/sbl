@@ -143,6 +143,17 @@ nav i{position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);border
 .rest strong{min-width:60px;text-align:center;font:700 24px/1 var(--round)}
 .rest .row{gap:6px}.rest .row button{flex:none;padding:0 13px;background:rgba(255,255,255,.13);font-size:15px}
 /* learning */
+turn-figure{display:block}
+turn-figure canvas{display:block;width:100%;height:360px;touch-action:pan-y;cursor:grab;border-radius:18px}
+turn-figure canvas:active{cursor:grabbing}
+.turn-ui{display:flex;gap:8px;margin-top:8px}
+.turn-ui button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 10px;font-size:14px;line-height:1.2;background:var(--field)}
+.turn-ui svg{flex:none}
+.credit{padding:0 4px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.trio button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 10px;background:none;font-size:14px}
+.trio turn-figure{width:100%;pointer-events:none}
+.trio canvas{height:190px}
 .flow{display:flex;flex-direction:column;gap:14px}
 .list .th svg{color:var(--soft)}
 .facts.fit{grid-template-columns:fit-content(116px) minmax(0,1fr)}

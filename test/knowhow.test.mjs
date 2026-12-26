@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { SRC, PEAKS, TURN, LAB, HEIGHT, NEAR, TOPICS, place, pull, hardest, match } from '../js/knowhow.js';
 import { EXERCISES } from '../js/exercises.js';
 
@@ -13,7 +14,7 @@ test('every exercise and source the know-how pages name exists', () => {
   assert.ok(ids.length > 10 && planes.length === 9, `${ids.length} ${planes.length}`);
   for (const id of [...ids, ...planes, ...Object.entries(LAB).flatMap(([k, p]) => (k === 'pullover' ? [] : p.ex))]) assert.ok(EX[id], id);
   const src = [...page.matchAll(/\]\], \[('[A-Za-z]+'(?:, '[A-Za-z]+')*)\]\)/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]));
-  assert.ok(src.length > 20, String(src.length));
+  assert.ok(src.length > 15, String(src.length));
   for (const s of src) assert.match(SRC[s]?.[1] ?? '', /^https:\/\//, s);
   for (const t of TOPICS) assert.ok(page.includes(`  ${t.id}: () =>`), t.id);
 });
@@ -43,4 +44,14 @@ test('the button finds a pulley position, or the lab says why there is none', ()
 test('leverage tables stay in the measured range', () => {
   for (const { rows } of Object.values(PEAKS)) for (const [n, a, mm] of rows) assert.ok(a >= 0 && a <= 120 && mm > 5 && mm < 120, n);
   for (const [n, [first, second]] of TURN) assert.ok(first[1] > second[1], n);
+});
+
+test('the 3D figure is whole and belongs to the offline app', async () => {
+  const raw = gunzipSync(await readFile(new URL('../anim/body-3d.bin', import.meta.url))), b = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+  const [nv, nt, nb, nm, nk] = new Uint32Array(b, 0, 5), at = 44 + nm * nk * nb * 32;
+  assert.equal(b.byteLength, at + nv * 20 + nt * 6); assert.equal(nm, 3); assert.ok(nb <= 20, 'the shader has room for 20 bones');
+  const bones = new Uint8Array(b, at + nv * 12, nv * 4), w = new Uint8Array(b, at + nv * 16, nv * 4), t = new Uint16Array(b.slice(at + nv * 20));
+  assert.ok(bones.every((x) => x < nb) && t.every((x) => x < nv));
+  for (let i = 0; i < nv * 4; i += 4) assert.equal(w[i] + w[i + 1] + w[i + 2] + w[i + 3], 255);
+  assert.match(await readFile(new URL('../sw.js', import.meta.url), 'utf8'), /"anim\/body-3d\.bin"/);
 });

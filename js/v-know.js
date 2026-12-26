@@ -1,10 +1,11 @@
-// Know-how in Learning: pages on planes, cables, range of motion, muscles over two joints and the carb rinse.
+// Know-how in Learning: pages on planes, cables, range of motion and muscles over two joints.
 import { SRC, PEAKS, TURN, LAB, HEIGHT, NEAR, TOPICS, place, pull, hardest, match } from './knowhow.js';
 import { A0, A1 } from './levers.js';
 import { bars } from './charts.js';
 import { getEx } from './store.js';
 import { norm } from './exercises.js';
 import { thumb } from './anim.js';
+import './turn.js';
 import { esc, num1 } from './util.js';
 import { acts, inputs, R, head, pills, chevron, starts } from './ui.js';
 
@@ -20,35 +21,13 @@ const trust = (rows, src) => card('How much to trust this', `${facts(rows)}<div 
 const tiles = (ids) => `<div class="opts">${ids.map((id) => `<a class="opt" href="#/exercise/${id}">${thumb(getEx(id))}<span>${esc(getEx(id).name)}</span></a>`).join('')}</div>`;
 const chips = (ids) => `<div class="chips">${ids.map((id) => `<a href="#/exercise/${id}">${esc(getEx(id).name)}</a>`).join('')}</div>`;
 
-/* ---------- a figure in space ---------- */
-// x to the side of the working arm, y up, z forward, in metres. The camera stands in front of the figure, a bit to the other side and above.
-const view = (yaw, pitch) => ([x, y, z]) => { const a = x * Math.cos(yaw * rad) + z * Math.sin(yaw * rad), b = z * Math.cos(yaw * rad) - x * Math.sin(yaw * rad); return [138 + a * 108, 216 - (y * Math.cos(pitch * rad) - b * Math.sin(pitch * rad)) * 108]; };
-let cam;
-const path = (ps, close = '') => 'M' + ps.map((p) => at(cam(p))).join('L') + close;
-const limb = (ps, o = 1, w = 9) => `<path d="${path(ps)}" stroke="var(--bone)" stroke-width="${w}" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ''}/>`;
-const SH = [0.2, 1.45, 0], ARM = 0.62;
-// from and to in degrees, hand: angle to a place. sheet: corners of the plane, back edge first.
-function figure(label, { hand, from, to, sheet, front, eye = [38, 17] }) {
-  cam = view(...eye);
-  const p = (t) => hand(t).map((v, i) => SH[i] + v * ARM), arc = [];
-  for (let t = from + 16; t <= to - 12; t += 4) arc.push(hand(t).map((v, i) => SH[i] + v * ARM * 0.86));
-  const [a, b] = arc.slice(-2).map(cam), dir = Math.atan2(b[1] - a[1], b[0] - a[0]), tip = (o) => at([b[0] - 13 * Math.cos(dir + o), b[1] - 13 * Math.sin(dir + o)]);
-  const plane = (o) => `<path d="${path(sheet, 'Z')}" fill="var(--text)" fill-opacity="${o}" stroke="var(--mute)" stroke-width="1.5" stroke-linejoin="round"/>`;
-  return `<svg role="img" aria-label="${label}" viewBox="0 0 326 236" class="draw">${plane(0.13)}
-${limb([[-0.1, 0.92, 0], [-0.12, 0.48, 0.02], [-0.13, 0.05, 0]])}${limb([[0.1, 0.92, 0], [0.12, 0.48, 0.02], [0.13, 0.05, 0]])}${limb([[-0.2, 1.45, 0], [-0.25, 1.15, 0], [-0.26, 0.85, 0.05]])}
-<path d="${path([[-0.17, 1.42, 0], [0.17, 1.42, 0], [0.1, 0.95, 0], [-0.1, 0.95, 0]], 'Z')}" fill="var(--wire)" stroke="var(--wire)" stroke-width="16" stroke-linejoin="round"/>
-<circle cx="${f(cam([0, 1.7, 0.02])[0])}" cy="${f(cam([0, 1.7, 0.02])[1])}" r="14" fill="var(--card)" stroke="var(--mute)" stroke-width="3"/>
-${front ? `<path d="${path(front, 'Z')}" fill="var(--text)" fill-opacity=".1"/>` : ''}${limb([SH, p(from)], 0.35)}${limb([SH, p(to)])}<circle cx="${f(cam(SH)[0])}" cy="${f(cam(SH)[1])}" r="7" fill="var(--text)"/>
-<path d="${path(arc)}M${tip(0.5)}L${at(b)}L${tip(-0.5)}" stroke="var(--hot)" stroke-width="4" stroke-linejoin="round"/></svg>`;
-}
+/* ---------- planes ---------- */
 const PLANES = [
-  ['Sagittal plane', 'Forward, back, up and down. You see it from the side.', figure('Figure with a sheet running front to back through the shoulder, the arm swings forward and up inside it', { hand: (t) => [0, -Math.cos(t * rad), Math.sin(t * rad)], from: 5, to: 105, sheet: [[0.2, 0.62, -0.42], [0.2, 1.84, -0.42], [0.2, 1.84, 0.8], [0.2, 0.62, 0.8]] }),
-    [['Flexion', 'Arm or thigh forward and up, elbow or knee bending'], ['Extension', 'The way back: pullovers, narrow rows, squats, deadlifts']], ['front-raise', 'close-pulldown', 'squat']],
-  ['Frontal plane', 'Out to the side and back in. You see it from the front.', figure('Figure with a sheet running left to right through the body, the arm rises out to the side inside it', { hand: (t) => [Math.sin(t * rad), -Math.cos(t * rad), 0], from: 5, to: 88, sheet: [[-0.62, 0.62, 0], [-0.62, 1.84, 0], [1.02, 1.84, 0], [1.02, 0.62, 0]] }),
-    [['Abduction', 'Away from the body: lateral raise, cable hip abduction'], ['Adduction', 'Back to the body: wide pulldown, frontal flaps']], ['db-lateral', 'keenan-frontal', 'cable-abduction']],
-  ['Transverse plane', 'Around the body. You see it from above.', figure('Figure with a level sheet at shoulder height, the arm sweeps from the side to the front inside it', { hand: (t) => [Math.cos(t * rad), 0, Math.sin(t * rad)], from: -8, to: 98, eye: [-26, 27], sheet: [[-0.62, 1.45, -0.5], [1.02, 1.45, -0.5], [1.02, 1.45, 0.82], [-0.62, 1.45, 0.82]], front: [[-0.62, 1.45, 0], [1.02, 1.45, 0], [1.02, 1.45, 0.82], [-0.62, 1.45, 0.82]] }),
-    [['Horizontal adduction', 'Arm across the chest: flies, bench press'], ['Horizontal abduction', 'Arm back at shoulder height: rear delt fly, wide row'], ['Rotation', 'Turning the torso, the upper arm or the thigh']], ['cable-fly', 'cable-rear-delt', 'woodchop']],
+  ['sagittal', 'Sagittal plane', 'Splits you into left and right. Moving in it means forward, back, up and down.', [['Flexion', 'Arm or thigh forward and up, elbow or knee bending'], ['Extension', 'The way back: pullovers, narrow rows, squats, deadlifts']], ['front-raise', 'close-pulldown', 'squat']],
+  ['frontal', 'Frontal plane', 'Splits you into front and back. Moving in it means out to the side and back in.', [['Abduction', 'Away from the body: lateral raise, cable hip abduction'], ['Adduction', 'Back to the body: wide pulldown, frontal flaps']], ['db-lateral', 'keenan-frontal', 'cable-abduction']],
+  ['transverse', 'Transverse plane', 'Splits you into top and bottom, at any height. Moving in it means around the body. Also called horizontal.', [['Horizontal adduction', 'Arm across the chest: flies, bench press'], ['Horizontal abduction', 'Arm back at shoulder height: rear delt fly, wide row'], ['Rotation', 'Turning the torso, the upper arm or the thigh']], ['cable-fly', 'cable-rear-delt', 'woodchop']],
 ];
+const trio = () => `<div class="trio">${PLANES.map(([id, n]) => `<button data-act="jump" data-a="p-${id}"><turn-figure plane="${id}" small></turn-figure><span>${n.split(' ')[0]}</span></button>`).join('')}</div>`;
 
 /* ---------- where muscles have their best leverage ---------- */
 const PX = (a) => 124 + a * 1.35;
@@ -120,13 +99,13 @@ inputs.labD = (i) => { now[ex].d = +i.value; pushed = false; live(); };
 
 /* ---------- pages ---------- */
 const PAGES = {
-  planes: () => `${card('What a plane is', text('A plane is the flat sheet your arm or leg draws as it moves. There are three, and most exercises follow one of them.', 'It matters because a muscle can pull hard in one direction and hardly at all in another. Change the direction and you change what the exercise trains, even with the same machine.'))}
-${PLANES.map(([n, d, pic, rows, xs]) => card(n, `<p class="soft">${d}</p>${pic}${facts(rows)}${tiles(xs)}`)).join('')}
+  planes: () => `${card('Three ways to cut a body', `${trio()}<p class="soft">A plane is a flat sheet through the body. When an arm or a leg moves along that sheet, the exercise is in that plane.</p><p class="soft">It matters because a muscle can pull hard in one direction and hardly at all in another. Change the direction and you change what the exercise trains, even with the same machine.</p>`)}
+${PLANES.map(([id, n, d, rows, xs], i) => `<section class="card" id="p-${id}" tabindex="-1"><h2>${n}</h2><p class="soft">${d}</p><turn-figure plane="${id}"></turn-figure>${i ? '' : '<p class="small">Drag the figure to turn it. Start sideways, then you can tilt it too.</p>'}${facts(rows)}${tiles(xs)}</section>`).join('')}
 ${card('Same muscle, other direction', `<p class="small">Largest leverage at the shoulder in each direction.</p>${TURN.map(([n, r]) => `<div class="stack"><h3>${n}</h3>${bars(r.map(([a, v], i) => [a, v, !i]), 62, 'mm')}</div>`).join('')}<p class="soft">The side delt is built for the frontal plane and the upper chest for the sagittal one. The lumbar lats need the arm to come down along your side. Teres major does not mind.</p>`)}
 ${card('Reading an exercise', facts([['Pulldown', 'Wide grip, elbows at your sides: frontal. Narrow grip, elbows in front: sagittal.'], ['Row', 'Elbows close: sagittal, more lats. Elbows out: transverse, more rear delt and upper back.'], ['Shoulder press', 'Elbows out: frontal, more side delt. Elbows in front: sagittal, front delt and upper chest.'], ['Press for chest', 'Elbows out: transverse, whole chest. Elbows tucked: closer to sagittal, upper chest and front delt.']]))}
 ${card('Between the planes', text('Your shoulder blade does not lie flat on your back. It points about 30 to 40° forward, and raising the arm in line with it is called the scapular plane. That is why cues for lateral raises and presses say elbows slightly in front of you. It is still mostly the frontal plane, and most shoulders find it more comfortable.'))}
 ${verdict('choose the direction first', 'Ask where the elbow or knee travels, not which machine you sit on. Direction decides which muscle has the leverage. Grip, handle and brand only change it when they change the path.')}
-${trust([['Planes', 'Established anatomy'], ['Leverage', 'Measured on eight cadaver arms, one study'], ['Reading an exercise', 'Derived from leverage and anatomy, real reps mix planes']], ['ackland'])}`,
+${trust([['Planes', 'Established anatomy'], ['Leverage', 'Measured on eight cadaver arms, one study'], ['Reading an exercise', 'Derived from leverage and anatomy, real reps mix planes']], ['ackland'])}<p class="small credit">3D figure made for SBL from the <a href="https://www.z-anatomy.com" target="_blank" rel="noopener">Z-Anatomy</a> model (BodyParts3D), licence <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`,
 
   cables: () => `${card('What makes a rep heavy', `${text('The weight stays the same for the whole rep, its lever does not. A joint feels the weight times the distance between the joint and the line the weight pulls along. Draw that over the rep and you get its resistance curve.')}${facts([['Free weight', 'Pulls straight down. Hardest where the moving arm or leg is horizontal, nothing where it is vertical.'], ['Cable', 'Pulls towards the pulley. Hardest where the cable is at a right angle to the arm or leg, nothing where it runs along it.'], ['Machine', 'Its levers and cam decide, so two brands can feel completely different.']])}`)}
 ${lab()}
@@ -149,12 +128,6 @@ ${card('The other way round', text('A muscle that is short at both ends can bare
 ${card('Exercises that use it', tiles(['seated-leg-curl', 'overhead-ext', 'leg-extension', 'standing-calf', 'incline-curl', 'rdl']))}
 ${verdict('set the other joint first', 'Sit for leg curls, lean back on leg extensions, keep the knees straight on calf raises and the arms overhead for the long head of the triceps. It costs nothing and is one of the few setup details with measured growth behind it. For the biceps choose the curl you like.')}
 ${trust([['Hamstrings, triceps, calves', 'Measured growth, one study each, 14 to 21 people, both sides of the body trained differently'], ['Rectus femoris', 'Measured growth, one study'], ['Biceps', 'Three studies, two without a difference'], ['Keeping a muscle out', 'Soleus is measured, the glute bridge is derived from anatomy']], ['maeoHam', 'maeoTri', 'kinoshita', 'larsenQuad', 'kobayashi', 'attarieh', 'larsenCurl'])}`,
-
-  rinse: () => `${card('Swish and spit', text('You swish a carbohydrate drink around your mouth for about ten seconds and spit it out. Nothing gets digested, so it is not fuel. The mouth senses the carbohydrate, and brain scans show that areas for reward and movement respond to it. A sweetener without carbohydrate did not switch them on.'))}
-${card('What it did in studies', facts([['One hour on a bike', 'Nine cyclists finished 3 % faster than with water.'], ['One rep max', '13 trials together: no change.'], ['Reps to failure', 'Disputed. The same 13 trials gave about one extra rep, a newer analysis of 90 trials found no effect on it.'], ['Sweet placebo', '36 lifters, bench press: 18.7 reps with the rinse, 19 with a sweet drink without carbohydrate, 17.7 with water. The taste alone did the job.'], ['Whole workout', '17 lifters, eight upper body exercises: 203 reps with the rinse, 201 without.'], ['Running on empty', '12 lifters with drained glycogen, six light sets of squats: 107 reps against 92. On bench there was no clear difference.']]))}
-${card('How to try it', `${steps(['Take a normal sports drink, or stir 6 g of sugar or maltodextrin into 100 ml of water. That is about what the studies used.', 'Swish a small sip, about 25 ml, for ten seconds and spit it out.', 'Do it right before your hardest sets. In the analysis of 13 trials fewer rinses worked better than many.', 'Rinse with water after the workout, your teeth were in sugar.'])}<p class="soft">It makes the most sense in a long workout, in the morning before breakfast or on a diet. If calories are not a problem, just drink it: your mouth gets the same signal and the muscles get the energy too.</p>`)}
-${verdict('cheap to try, small at best', 'Do not count on it for a new max, and nobody has shown that it builds muscle. After a normal meal expect nothing, or one more rep. The best case for it is a hard workout on low carbs.')}
-${trust([['Endurance', 'Measured, a small effect across many trials'], ['Lifting', 'Measured, results disagree'], ['Low carbs', 'Measured, one study with 12 men'], ['Drinking instead', 'Our reasoning, not a comparison from these studies'], ['Muscle growth', 'I found no study']], ['chambers', 'carter', 'oliveira', 'zalagkitis', 'green', 'krings', 'durkin'])}`,
 };
 
 /* ---------- list and search ---------- */
@@ -164,7 +137,6 @@ const GLYPH = {
   cables: G('<path d="M6 3v26" opacity=".45"/><circle cx="6" cy="8" r="3.4"/><path d="M9 10l12 9M27 9l-6 10"/><circle cx="27" cy="8" r="1.6" fill="currentColor"/>'),
   range: G('<path d="M7 27V7M7 27h20" opacity=".45"/><path d="M7 9a18 18 0 0 1 18 18"/><path d="M7 27L20 14"/>'),
   joints: G('<path d="M7 5l9 11-7 11"/><circle cx="16" cy="16" r="3"/><path d="M12 5c9 3 13 13 3 22" opacity=".45"/>'),
-  rinse: G('<path d="M9 5h14l-2 22H11z"/><path d="M10 14c4-3 8 3 12 0"/>'),
 };
 export const topicLink = (t) => `<a href="#/know/${t.id}">${GLYPH[t.id]}<span><b>${t.name}</b><span>${t.sub}</span></span>${chevron}</a>`;
 export const topicList = () => `<div class="list">${TOPICS.map(topicLink).join('')}</div>`;

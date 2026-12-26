@@ -12,13 +12,6 @@ export const SRC = {
   plotkinRom: ['Plotkin 2026, stretched half reps and full reps, legs', DOI('10.1249/MSS.0000000000004183')],
   kassiano: ['Kassiano 2023, review of range of motion', DOI('10.1519/JSC.0000000000004415')],
   varovic: ['Varović 2025, muscle length and growth, meta-analysis', DOI('10.1055/a-2615-4935')],
-  chambers: ['Chambers 2009, carbohydrate in the mouth and the brain', DOI('10.1113/jphysiol.2008.164285')],
-  carter: ['Carter 2004, mouth rinse in a one hour time trial', DOI('10.1249/01.mss.0000147585.65709.6f')],
-  oliveira: ['Oliveira-Silva 2023, rinse and strength, meta-analysis', DOI('10.1080/10408398.2022.2057417')],
-  zalagkitis: ['Zalagkitis 2026, rinse, meta-analysis of 90 trials', DOI('10.3390/nu18183099')],
-  green: ['Green 2022, rinse and bench press', DOI('10.1519/JSC.0000000000003755')],
-  krings: ['Krings 2020, rinse in an upper body workout', DOI('10.1123/ijsnem.2019-0073')],
-  durkin: ['Durkin 2021, rinse with low glycogen', DOI('10.1139/apnm-2020-0298')],
 };
 
 // Largest moment arm in mm and the angle where the muscle has it. Shoulder: Ackland 2008, table 1, eight arms, measured up to 120°. 0° is an arm hanging down, 90° a horizontal one.
@@ -89,5 +82,4 @@ export const TOPICS = [
   { id: 'cables', name: 'Cable setup and resistance curves', sub: 'Move the pulley and see where the rep gets hardest', tags: 'pulley height leverage lever torque moment arm resistance profile strength curve angle machine dumbbell' },
   { id: 'range', name: 'Range of motion', sub: 'Which part of a rep belongs to which muscle', tags: 'rom partials lengthened partial full reps stretch front raise shoulder press angle' },
   { id: 'joints', name: 'Muscles over two joints', sub: 'Why the hip changes a leg curl and the shoulder a triceps extension', tags: 'biarticular length stretch hamstrings rectus femoris long head gastrocnemius insufficiency' },
-  { id: 'rinse', name: 'Carb mouth rinse', sub: 'Swishing a sports drink between sets', tags: 'carbs carbohydrate swish swishing sugar maltodextrin nutrition energy drink glucose performance' },
 ];
