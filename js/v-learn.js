@@ -11,21 +11,26 @@ import { addToWorkout } from './v-train.js';
 import { history, records, repMax, series, SERIES } from './stats.js';
 import { thumb, player, toggle } from './anim.js';
 import { fibreMap } from './body.js';
+import { atlas, GROUPS, musclesOf } from './atlas.js';
 
 const pct = (v) => Math.round(v * 100) + ' %';
 const exLink = (x) => `<a href="#/exercise/${esc(x.id)}">${thumb(x)}${exText(x)}${chevron}</a>`;
 const muscleLink = (m) => `<a href="#/muscle/${m.id}"><span><b>${m.name}</b><span>${m.sub}</span></span>${chevron}</a>`;
 
 /* ---------- overview ---------- */
-let q = '';
+let q = '', view = null;
 function results() {
-  if (!q.trim()) return `<section class="card"><h2>Tap a muscle</h2><body-map tap aria-label="Body from the front and back, the same muscles are in the list below"></body-map></section><div class="list">${MUSCLES.map(muscleLink).join('')}</div><h2 style="padding:8px 4px 0">All exercises</h2><div class="list">${[...EXERCISES, ...S.custom.map((c) => getEx(c.id))].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(exLink).join('')}</div>`;
+  if (!q.trim() && view) return `${atlas(view)}<div class="list">${musclesOf(view).map(muscleLink).join('')}</div>`;
+  if (!q.trim()) return `${atlas()}<div class="list">${MUSCLES.map(muscleLink).join('')}</div><h2 style="padding:8px 4px 0">All exercises</h2><div class="list">${[...EXERCISES, ...S.custom.map((c) => getEx(c.id))].sort((a, b) => a.name.localeCompare(b.name, 'en')).map(exLink).join('')}</div>`;
   const words = norm(q).split(' ').filter(Boolean);
   const ms = MUSCLES.filter((m) => { const t = norm([m.name, m.sub, ...m.regions.map((r) => REGIONS[r]), ...m.actions.flat()].join(' ')); return words.every((w) => starts(t, w)); }), xs = search(q);
   if (!ms.length && !xs.length) return '<div class="list"><p class="empty">Nothing found. Try a muscle, a fibre group or another exercise name.</p></div>';
   return `${ms.length ? `<div class="list">${ms.map(muscleLink).join('')}</div>` : ''}${xs.length ? `<div class="list">${xs.map(exLink).join('')}</div>` : ''}`;
 }
-export const learn = () => `<header class="top"><h1>Learning</h1></header><label><span class="sr">Search muscles, fibres or exercises</span><input type="search" data-inp="learnQ" value="${esc(q)}" placeholder="Muscle, fibres or exercise" autocomplete="off" enterkeyhint="search"></label><div id="res" style="display:flex;flex-direction:column;gap:14px">${results()}</div>`;
+export const learn = (part) => {
+  view = GROUPS[part] ? part : null;
+  return `<header class="top"><h1>Learning</h1></header><label><span class="sr">Search muscles, fibres or exercises</span><input type="search" data-inp="learnQ" value="${esc(q)}" placeholder="Muscle, fibres or exercise" autocomplete="off" enterkeyhint="search"></label><div id="res" style="display:flex;flex-direction:column;gap:14px">${results()}</div>`;
+};
 inputs.learnQ = (i) => { q = i.value; document.getElementById('res').innerHTML = results(); };
 
 /* ---------- interactive elbow chart ---------- */
@@ -126,7 +131,7 @@ inputs.note = (i) => { const v = i.value.trim(); if (v) S.notes[i.dataset.a] = v
 acts.anim = toggle;
 acts.toEdit = () => document.getElementById('edit').scrollIntoView({ block: 'center' });
 acts.addEx = (b) => addToWorkout(b.dataset.a);
-acts.swap = (b, e) => { e.preventDefault(); location.replace(b.getAttribute('href')); };
+acts.swap = (b, e) => { e.preventDefault(); R.swap = true; location.replace(b.getAttribute('href')); };
 const own = (el) => S.custom.find((c) => c.id === el.dataset.a);
 inputs.cName = (i) => { if (i.value.trim()) { own(i).name = i.value.trim(); save('custom'); } };
 changes.cReg = (s) => { const c = own(s); if (s.value) c.p = [s.value]; else delete c.p; save('custom'); R.render(); toast('Muscle saved.'); };

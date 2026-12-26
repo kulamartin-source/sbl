@@ -38,6 +38,8 @@ export const ICON = {
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 20),
   top: svg('<path d="M5 4h14M12 20V9M7 14l5-5 5 5"/>', 20),
   grab: svg('<path d="M5 8h14M5 12h14M5 16h14"/>', 22),
+  out: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/>', 20),
+  turn: svg('<path d="M4 10c0-2 3.6-4 8-4s8 2 8 4-3.6 4-8 4h-3M12 11l-3 3 3 3"/>', 20),
   settings: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', 20),
 };
 

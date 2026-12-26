@@ -107,6 +107,17 @@ input[type=range]{padding:0;background:none;min-height:44px;accent-color:var(--h
 body-map{display:block;width:100%}
 body-map canvas{display:block;width:100%;height:100%}
 body-map[tap] canvas{cursor:pointer;-webkit-tap-highlight-color:transparent}
+body-atlas{display:block;position:relative;margin:0 -16px;overflow:hidden}
+body-atlas .world{position:absolute;inset:0 0 auto;aspect-ratio:1472/1617;transform-origin:0 0}
+body-atlas canvas{position:absolute;top:0;width:50%;height:100%;cursor:pointer}
+body-atlas .b{left:50%}
+body-atlas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body-atlas path{stroke:var(--text);stroke-width:1.25;fill:none}body-atlas circle{fill:var(--text);stroke:var(--card);stroke-width:1.5}
+body-atlas a{position:absolute;display:flex;flex-direction:column;justify-content:center;min-height:44px;white-space:nowrap;padding:4px 8px;border-radius:9px;background:rgba(21,32,43,.82);color:var(--text);text-decoration:none;font-size:13px;line-height:1.15}
+body-atlas a b{font-weight:650}body-atlas a span{font-size:12px;color:var(--soft)}
+body-atlas .l{left:4px}body-atlas .r{right:4px}
+body-atlas a.on{background:var(--text);color:var(--bg)}body-atlas a.on span{color:inherit}
+body-atlas:not(.named) :is(a,svg){visibility:hidden}
 .mapkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px;color:var(--soft)}
 .mapkey i{width:11px;height:11px;border-radius:3px;margin-left:8px}.mapkey i:first-child{margin-left:0}
 .fib{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 12px;align-content:start}
@@ -176,6 +187,7 @@ svg[data-on]{touch-action:pan-y}
 .cta{flex-direction:row;align-items:center;justify-content:space-between;color:var(--text);text-decoration:none}
 .cta b{display:block;font-size:18px}.cta span span{font-size:14px;color:var(--soft)}
 .btn{display:grid;place-items:center;text-decoration:none}
+.row>.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:10px;font-weight:650}
 .fx{padding:0 4px;font-size:14px;font-weight:600;color:var(--soft)}
 .seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .setfx{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;font-weight:650}
@@ -214,6 +226,6 @@ dialog.full{width:100vw;max-width:560px;height:100dvh;max-height:100dvh;border-r
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(var(--nav) + var(--rest) + var(--sab) + 12px);max-width:528px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:600}
 #toast button{background:var(--bg);color:var(--text)}
 @media (max-width:359px){.log{grid-template-columns:32px minmax(50px,1fr) 54px 44px 40px 44px;gap:6px 4px}}
-@media (prefers-reduced-motion:no-preference){.tick{transition:background-color .15s}dialog[open]:not(.full){animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(12px)}}}
+@media (prefers-reduced-motion:no-preference){body-atlas.named :is(a,svg){animation:show .25s ease-out backwards}@keyframes show{from{opacity:0}}.tick{transition:background-color .15s}dialog[open]:not(.full){animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(12px)}}}
 label:has(input.sr:focus-visible){outline:2px solid var(--text);outline-offset:2px}
 .link{padding:0;color:var(--hot);text-decoration:underline;font-size:14px;font-weight:600}

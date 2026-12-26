@@ -5,18 +5,20 @@ HERE = os.path.dirname(os.path.abspath(__file__ if '--python' not in sys.argv el
 if 'bpy' in sys.modules or '--python' in sys.argv:
     sys.argv += ['none', '1', str(PX)]; exec(open(HERE + '/render.py', encoding='utf8').read().split('\nrep = {}')[0].replace("IDS.split(',')", '[]'))  # figure, materials and light from render.py
     from moves import stand, F
+    from fine import fine, faces
     s.render.resolution_x, s.render.resolution_y = PX, PY; fig['shorts'].hide_render = True; o = fig['brief']; me = o.data
     st = B.solve(stand(w=.17, arm=F(17, 0, 6, (.1, -1, 0), pron=12, curl=.25))); v = B.skin(st['G']); me.vertices.foreach_set('co', v.astype('f4').ravel()); me.update()
     f = B.f[fo != SH]; col = np.ones((len(B.v), 4), 'f4'); col[:, :3] = np.array([lin('#b4b8bd'), lin('#dcdddd'), lin('#b4b6b9'), lin('#4a4f57'), C['f']])[B.kind]; me.color_attributes['Col'].data.foreach_set('color', col.ravel())
-    rg = np.where(B.kind == 0, B.reg.astype(int), -1); x, y, z = np.abs(B.v[:, 0]), B.v[:, 1], B.v[:, 2]; er = (x > .012) & (x < np.interp(z, [.90, .97, 1.12, 1.30], [.030, .066, .062, .040])) & (y > .04) & (z > .90) & (z < 1.30) & (B.kind < 2); rg[er] = B.regs.index('erector')
-    a, b, c_ = rg[f].T; fr = np.where((a == b) | (a == c_), a, np.where(b == c_, b, np.maximum(np.maximum(a, b), c_)))  # a face belongs to the region of most of its corners
-    idc = me.color_attributes.new('Id', 'FLOAT_COLOR', 'CORNER'); q = np.ones((len(f) * 3, 4), 'f4'); q[:, :3] = np.repeat((fr + 1) * STEP / 255., 3)[:, None]; idc.data.foreach_set('color', q.ravel())
-    m = bpy.data.materials.new('id'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Id'; em = nt.nodes.new('ShaderNodeEmission'); ou = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(vc.outputs['Color'], em.inputs['Color']); nt.links.new(em.outputs[0], ou.inputs[0]); skin = me.materials[0]
+    V, f, _, kind, reg, r0, _ = fine(B, v, f, B.obj, B.kind, B.reg.astype(int), B.v.astype(float), col); rg = np.where(kind == 0, reg, -1); x, y, z = np.abs(r0[:, 0]), r0[:, 1], r0[:, 2]
+    er = (x > .012) & (x < np.interp(z, [.90, .97, 1.12, 1.30], [.030, .066, .062, .040])) & (y > .04) & (z > .90) & (z < 1.30) & (kind < 2); rg[er] = B.regs.index('erector'); fr = faces(rg, f)
+    ido = mesh('ids', V, f, me.materials[0]); idm = ido.data
+    idc = idm.color_attributes.new('Id', 'FLOAT_COLOR', 'CORNER'); q = np.ones((len(f) * 3, 4), 'f4'); q[:, :3] = np.repeat((fr + 1) * STEP / 255., 3)[:, None]; idc.data.foreach_set('color', q.ravel())
+    m = bpy.data.materials.new('id'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); vc = nt.nodes.new('ShaderNodeVertexColor'); vc.layer_name = 'Id'; em = nt.nodes.new('ShaderNodeEmission'); ou = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(vc.outputs['Color'], em.inputs['Color']); nt.links.new(em.outputs[0], ou.inputs[0]); idm.materials[0] = m
     cam.type = 'ORTHO'; cam.ortho_scale = 1.80
     for name, az in (('front', 0), ('back', 180)):
         R = ax(UP, az); vd = R @ V3(0, 1, 0); rt = R @ V3(1, 0, 0); pos = V3(0, 0, .885) - vd * 5; co.matrix_world = Matrix([[*r, p] for r, p in zip(np.c_[rt, UP, -vd], pos)] + [[0, 0, 0, 1]]); rigl.matrix_world = Matrix([[*r, 0] for r in np.c_[rt, UP, -vd]] + [[0, 0, 0, 1]])
-        me.materials[0] = skin; s.view_settings.view_transform = 'Standard'; e.taa_render_samples = 48; s.render.filter_size = 1.5; s.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True)
-        me.materials[0] = m; s.view_settings.view_transform = 'Raw'; e.taa_render_samples = 1; s.render.filter_size = .01; s.render.dither_intensity = 0; s.render.filepath = f'{OUT}/{name}-id.png'; bpy.ops.render.render(write_still=True)
+        o.hide_render, ido.hide_render = False, True; s.view_settings.view_transform = 'Standard'; e.taa_render_samples = 48; s.render.filter_size = 1.5; s.render.filepath = f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True)
+        o.hide_render, ido.hide_render = True, False; s.view_settings.view_transform = 'Raw'; e.taa_render_samples = 1; s.render.filter_size = .01; s.render.dither_intensity = 0; s.render.filepath = f'{OUT}/{name}-id.png'; bpy.ops.render.render(write_still=True)
     json.dump(B.regs, open(OUT + '/regs.json', 'w')); print('DONE map', flush=True)
 else:
     import numpy as np

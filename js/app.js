@@ -23,14 +23,16 @@ R.render = () => {
   $('app').innerHTML = (ROUTES[p] ?? home)(a);
   document.querySelectorAll('nav a').forEach((l) => { if (l.dataset.tab === (TAB[p] ?? 'workout')) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
   R.rest();
-  scrollTo(0, same ? y : R.forward ? 0 : scrolls[location.hash] ?? 0);
+  // stay: the next screen is the same picture from closer up, so the page does not move.
+  scrollTo(0, same || R.stay ? y : R.forward ? 0 : scrolls[location.hash] ?? 0);
+  R.stay = false;
   shown = location.hash;
   spy();
   document.title = ($('app').querySelector('h1')?.textContent || 'Workout') + ' | Páka';
 };
 
 history.scrollRestoration = 'manual';
-addEventListener('hashchange', () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); R.forward ? steps++ : steps = Math.max(0, steps - 1); R.render(); R.forward = false; });
+addEventListener('hashchange', () => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); if (!R.swap) steps = R.forward ? steps + 1 : Math.max(0, steps - 1); R.render(); R.forward = R.swap = false; });
 acts.back = (b, e) => { if (steps > 0) { e.preventDefault(); history.back(); } };
 
 document.addEventListener('click', (e) => {

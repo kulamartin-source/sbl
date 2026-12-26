@@ -194,6 +194,28 @@ test('body map knows every muscle that can be seen', () => {
   ['anim/body.webp', 'anim/body-id.webp'].forEach((f) => assert.ok(existsSync(new URL('../' + f, import.meta.url))));
 });
 
+test('close views: every fibre group has a labelled picture that leads to its muscle', async () => {
+  Object.assign(globalThis, { HTMLElement: class {}, customElements: { define() {} }, document: { baseURI: 'http://localhost/', documentElement: { style: { setProperty() {} } }, addEventListener() {} }, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) });
+  const { GROUPS, viewOf, regionsOf, musclesOf, labelOf, twoLines, arrange } = await import('../js/atlas.js'), { VIEWS, REGS, DEEP } = await import('../js/atlasmap.js');
+  assert.deepEqual(Object.keys(VIEWS).sort(), Object.keys(GROUPS).sort());
+  const shown = new Set();
+  for (const [v, { size, at, box }] of Object.entries(VIEWS)) {
+    assert.ok(VIEWS[GROUPS[v][1]] && VIEWS[GROUPS[v][1]].side !== VIEWS[v].side, v + ' has another side');
+    ['', '-id'].forEach((q) => assert.ok(existsSync(new URL(`../anim/body-${v}${q}.webp`, import.meta.url)), v));
+    assert.ok(Math.abs(size[0] / size[1] - box[2] / box[3]) < 0.01, v);
+    regionsOf(v).forEach((r) => { shown.add(r); const [c, x, y] = at[r]; assert.ok(REGS.includes(r) && REGIONS[r] && muscleOf[r] && labelOf(r)[0] && (c === 0 || c === 1) && x > 0 && y > 0 && x < size[0] && y < size[1], v + ' ' + r); });
+    assert.ok(musclesOf(v).length);
+  }
+  assert.deepEqual(Object.keys(REGIONS).filter((r) => !shown.has(r)), []);
+  KEYS.forEach((r) => [0, 1].forEach((s) => assert.equal(VIEWS[viewOf(r, s)].side, s, r)));
+  Object.keys(REGIONS).forEach((r) => assert.ok(DEEP[r] || KEYS.includes(r), r + ' has a picture on its muscle page'));
+  assert.equal(twoLines('Tibialis anterior'), 'Tibialis<br>anterior'); assert.equal(twoLines('Brachioradialis'), 'Brachioradialis');
+  const L = [[20, 44], [22, 60], [30, 44], [200, 44]].map(([py, h]) => ({ py, h, hides: () => 0 })), y = arrange(L, 260), o = [...y.keys()].sort((a, b) => y[a] - y[b]);
+  o.forEach((i, k) => assert.ok(y[i] >= 0 && y[i] + L[i].h <= (k < 3 ? y[o[k + 1]] : 260), 'labels do not overlap'));
+  assert.ok(Math.abs(y[3] + 22 - 200) <= 4, 'a label with room stays next to its muscle');
+  assert.ok(arrange([{ py: 100, h: 44, hides: (t) => (t < 100 && t + 44 > 100 ? 1 : 0) }], 260)[0] % 100 <= 56, 'and off a covered point');
+});
+
 test('numbers survive the way into an input and back', () => {
   [0, 0.25, 7.5, 62.5, 999, 1000, 1800, 12345.67].forEach((v) => assert.equal(parseNum(plain(v)), v));
   assert.equal(plain(null), ''); assert.equal(plain(undefined), '');
