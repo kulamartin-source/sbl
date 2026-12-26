@@ -5,7 +5,7 @@ import { REGS, VIEWS, DEEP } from './atlasmap.js';
 import { muscleOf, MUSCLES } from './muscles.js';
 import { go } from './ui.js';
 
-export const CALM = [118, 137, 154], HOT = [null, [150, 86, 80], [208, 112, 95], [255, 138, 116]];
+export const CALM = [128, 128, 136], HOT = [null, [138, 78, 66], [205, 102, 80], [255, 125, 97]];
 // Reads some colour channels of a picture, one array each.
 const read = async (f, ch) => {
   const i = new Image();
@@ -91,6 +91,6 @@ export function setsMap(sets, [two, three]) {
   for (const [r, v] of Object.entries(sets)) if (v > 0) tint[r] = v >= three ? 3 : v >= two ? 2 : 1;
   // Each muscle is named once, by its most trained part.
   const names = (n) => MUSCLES.filter((m) => Math.max(0, ...m.regions.map((r) => tint[r] ?? 0)) === n).map((m) => m.name.toLowerCase());
-  return `<body-map tap tint="${esc(JSON.stringify(tint))}" aria-label="${esc(`Body from the front and back. Most sets: ${names(3).join(', ') || 'none yet'}. Fewer sets: ${[...names(2), ...names(1)].join(', ') || 'none'}.`)}"></body-map><p class="mapkey"><i style="background:#76899A"></i>None<i style="background:#96564F"></i>Under ${two}<i style="background:#D0705F"></i>From ${two}<i style="background:#FF8A74"></i>From ${three}</p>`;
+  return `<body-map tap tint="${esc(JSON.stringify(tint))}" aria-label="${esc(`Body from the front and back. Most sets: ${names(3).join(', ') || 'none yet'}. Fewer sets: ${[...names(2), ...names(1)].join(', ') || 'none'}.`)}"></body-map><p class="mapkey"><i style="background:#808088"></i>None<i style="background:#8A4E42"></i>Under ${two}<i style="background:#CD6650"></i>From ${two}<i style="background:#FF7D61"></i>From ${three}</p>`;
 }
 export const fibreMap = (r, all, name) => (DEEP[r] ? `<body-map deep="${r}" tint='{"${r}":3}' aria-label="${esc(name)} highlighted on the body, the muscles above are lifted off"></body-map>` : visible(r) ? `<body-map zoom="${all.filter((x) => BOX[x]?.[0] === BOX[r][0]).join(',')}" tint='{"${r}":3}' aria-label="${esc(name)} highlighted on the body"></body-map>` : '');

@@ -5,7 +5,7 @@ import { columns, trend } from './charts.js';
 import { MUSCLES, REGIONS, muscleOf } from './muscles.js';
 import { thumb } from './anim.js';
 import { esc, num, num1, parseNum, plural, day, date, ICON } from './util.js';
-import { acts, picks, R, dialog, ask, toast, chevron, pills } from './ui.js';
+import { acts, picks, R, dialog, ask, toast, chevron, pills, head } from './ui.js';
 
 export const hours = (min) => (min < 60 ? `${num(min)} min` : `${num(Math.floor(min / 60))} h${min % 60 ? ` ${Math.round(min % 60)} min` : ''}`);
 export const weight = (kg) => (kg >= 10000 ? `${num1(kg / 1000)} t` : `${num(Math.round(kg))} kg`);
@@ -77,19 +77,19 @@ acts.bodyAdd = async (b) => {
 
 /* ---------- year ---------- */
 const years = () => [...new Set(S.workouts.map((w) => new Date(w.start).getFullYear()))].sort((a, b) => b - a);
-export const yearCard = () => (years().length ? `<h2 style="padding:6px 4px 0">Year in review</h2><div class="list">${years().map((y) => `<a href="#/year/${y}"><span><b>${y}</b><span>${plural(S.workouts.filter((w) => new Date(w.start).getFullYear() === y).length, 'workout')}</span></span>${chevron}</a>`).join('')}</div>` : '');
+export const yearCard = () => (years().length ? `<h2 class="sec">Year in review</h2><div class="list">${years().map((y) => `<a href="#/year/${y}"><span><b>${y}</b><span>${plural(S.workouts.filter((w) => new Date(w.start).getFullYear() === y).length, 'workout')}</span></span>${chevron}</a>`).join('')}</div>` : '');
 const WEEKDAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 let ysel = -1;
 export function year(y) {
   y = +y;
   const r = review(S.workouts, y, getEx), now = new Date().getFullYear() === y;
-  if (!r.n) return `<header class="top"><div><a class="back" href="#/progress" data-act="back">${ICON.back}Back</a><h1>${esc(y || '')}</h1></div></header><p class="empty">No workouts in this year.</p>`;
+  if (!r.n) return `${head(esc(y || ''), { back: '#/progress' })}<p class="empty">No workouts in this year.</p>`;
   const busiest = r.days.indexOf(Math.max(...r.days)), i = ysel < 0 ? r.months.indexOf(Math.max(...r.months)) : ysel, mName = (k) => date(new Date(y, k, 1), { month: 'long' });
-  return `<header class="top"><div><a class="back" href="#/progress" data-act="back">${ICON.back}Back</a><h1>${y} in review</h1><p class="sub">${now ? 'So far this year' : 'The whole year'}</p></div></header>
+  return `${head(`${y} in review`, { back: '#/progress', sub: `<p class="sub">${now ? 'So far this year' : 'The whole year'}</p>` })}
 <section class="card"><dl class="nums four"><div><dd>${num(r.n)}</dd><dt>workouts</dt></div><div><dd>${num(Math.round(r.min / 60))} h</dd><dt>in the gym</dt></div><div><dd>${weight(r.kg)}</dd><dt>lifted</dt></div><div><dd>${num(r.sets)}</dd><dt>working sets</dt></div></dl><p class="soft">${plural(r.reps, 'rep')}. You trained most often on a ${WEEKDAY[busiest]}, and the longest streak was ${plural(r.streak, 'week')} in a row.</p></section>
 <section class="card" id="y-months"><h2>Workouts per month</h2><p><strong class="big">${num(r.months[i])}</strong> <span class="soft">in ${mName(i)}</span></p>${columns(r.months.map((v) => ({ v })), i, ['January', 'December'], 'months', `Workouts per month, most in ${mName(r.months.indexOf(Math.max(...r.months)))}`)}</section>
-${r.gains.length ? `<h2 style="padding:6px 4px 0">Biggest strength gains</h2><div class="list">${r.gains.map((g) => `<a href="#/exercise/${esc(g.id)}">${thumb(getEx(g.id))}<span><b>${esc(getEx(g.id).name)}</b><span>Estimated 1RM ${num1(g.from)} to ${num1(g.to)} kg</span></span><strong>+${num(Math.round(g.pct))} %</strong></a>`).join('')}</div>` : ''}
-<h2 style="padding:6px 4px 0">Most sets</h2><div class="list">${r.top.map(([id, n]) => `<a href="#/exercise/${esc(id)}">${thumb(getEx(id))}<span><b>${esc(getEx(id).name)}</b></span><strong>${plural(n, 'set')}</strong></a>`).join('')}</div>
-<section class="card"><h2>Most trained fibres</h2><div class="bars">${r.regions.map(([k, v]) => `<a href="#/muscle/${muscleOf[k].id}">${MUSCLES.includes(muscleOf[k]) && muscleOf[k].regions.length > 1 ? `${muscleOf[k].name}: ${REGIONS[k].toLowerCase()}` : muscleOf[k].name}</a><div class="bar"><i style="width:calc((100% - 62px) * ${(v / r.regions[0][1]).toFixed(3)})"></i><span>${num(v)}</span></div>`).join('')}</div><p class="small">Sets, an indirect set counts as half.</p></section>`;
+${r.gains.length ? `<h2 class="sec">Biggest strength gains</h2><div class="list">${r.gains.map((g) => `<a href="#/exercise/${esc(g.id)}">${thumb(getEx(g.id))}<span><b>${esc(getEx(g.id).name)}</b><span>Estimated 1RM ${num1(g.from)} to ${num1(g.to)} kg</span></span><strong>+${num(Math.round(g.pct))} %</strong></a>`).join('')}</div>` : ''}
+<h2 class="sec">Most sets</h2><div class="list">${r.top.map(([id, n]) => `<a href="#/exercise/${esc(id)}">${thumb(getEx(id))}<span><b>${esc(getEx(id).name)}</b></span><strong>${plural(n, 'set')}</strong></a>`).join('')}</div>
+<section class="card"><h2>Most trained fibres</h2><div class="bars">${r.regions.map(([k, v]) => `<a href="#/muscle/${muscleOf[k].id}">${MUSCLES.includes(muscleOf[k]) && muscleOf[k].regions.length > 1 ? `${muscleOf[k].name}: ${REGIONS[k].toLowerCase()}` : muscleOf[k].name}</a><div class="bar"><i class="hot" style="width:calc((100% - 62px) * ${(v / r.regions[0][1]).toFixed(3)})"></i><span>${num(v)}</span></div>`).join('')}</div><p class="small">Sets, an indirect set counts as half.</p></section>`;
 }
 picks.months = (k) => { if (k === ysel) return; ysel = k; const y = document.querySelector('h1').textContent.slice(0, 4), t = document.createElement('div'); t.innerHTML = year(y); document.getElementById('y-months').replaceWith(t.querySelector('#y-months')); };

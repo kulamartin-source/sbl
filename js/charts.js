@@ -24,8 +24,8 @@ export function resChart(tilt, angle) {
   return `<svg role="img" aria-label="Resistance of the exercise by elbow angle in percent of its maximum, hardest at ${tilt} degrees" viewBox="0 0 326 132" class="chart">
 <path d="M30 104H318M30 59H318M30 14H318" class="grid"/>
 <g class="ax"><text x="26" y="108" text-anchor="end">0</text><text x="26" y="63" text-anchor="end">50</text><text x="26" y="18" text-anchor="end">100</text><text x="30" y="124">20° almost straight</text><text x="318" y="124" text-anchor="end">120°</text></g>
-<path d="${l}L318 104L30 104Z" fill="#7FC4F2" fill-opacity="0.16"/><path d="${l}" stroke="#7FC4F2" stroke-width="2.5"/>
-<line x1="${cx}" y1="8" x2="${cx}" y2="104" class="cross"/><circle cx="${cx}" cy="${y(angle).toFixed(1)}" r="5" class="dot" style="fill:#7FC4F2"/></svg>`;
+<path d="${l}L318 104L30 104Z" fill="var(--res)" fill-opacity="0.16"/><path d="${l}" stroke="var(--res)" stroke-width="2.5"/>
+<line x1="${cx}" y1="8" x2="${cx}" y2="104" class="cross"/><circle cx="${cx}" cy="${y(angle).toFixed(1)}" r="5" class="dot" style="fill:var(--res)"/></svg>`;
 }
 
 export function armDrawing(curl, angle) {
@@ -33,10 +33,10 @@ export function armDrawing(curl, angle) {
   const E = [curl.sx + 80 * Math.cos(t), curl.sy + 80 * Math.sin(t)], H = [E[0] + 80 * Math.cos(f), E[1] + 80 * Math.sin(f)], n = [Math.sin(t), -Math.cos(t)];
   const p = (k, o) => [curl.sx + k * Math.cos(t) + o * n[0], curl.sy + k * Math.sin(t) + o * n[1]].map(r).join(' ');
   return `<svg role="img" aria-label="Arm during the exercise, elbow bent ${angle} degrees, the lever of the dumbbell in blue" viewBox="0 0 230 205" fill="none" stroke-linecap="round">
-<path d="M${curl.sx} ${curl.sy}L${r(E[0])} ${r(E[1])}" stroke="#D5DEE3" stroke-width="11"/><path d="M${r(E[0])} ${r(E[1])}L${r(H[0])} ${r(H[1])}" stroke="#D5DEE3" stroke-width="8"/>
-<path d="M${p(10, 11)}Q${p(44, 19)} ${r(E[0] + 17 * Math.cos(f))} ${r(E[1] + 17 * Math.sin(f))}" stroke="#FF8A74" stroke-width="13" stroke-linejoin="round"/>
-<path d="M${r(E[0])} ${r(E[1])}H${r(H[0])}" stroke="#7FC4F2" stroke-width="3" stroke-dasharray="2 6"/><path d="M${r(H[0])} ${r(E[1])}V${r(H[1])}" stroke="#7FC4F2" stroke-width="1.5"/>
-<circle cx="${curl.sx}" cy="${curl.sy}" r="10" fill="#EDF2F4"/><circle cx="${r(E[0])}" cy="${r(E[1])}" r="8" fill="#EDF2F4"/><circle cx="${r(H[0])}" cy="${r(H[1])}" r="13" fill="#15202B" stroke="#EDF2F4" stroke-width="3"/></svg>`;
+<path d="M${curl.sx} ${curl.sy}L${r(E[0])} ${r(E[1])}" stroke="var(--bone)" stroke-width="11"/><path d="M${r(E[0])} ${r(E[1])}L${r(H[0])} ${r(H[1])}" stroke="var(--bone)" stroke-width="8"/>
+<path d="M${p(10, 11)}Q${p(44, 19)} ${r(E[0] + 17 * Math.cos(f))} ${r(E[1] + 17 * Math.sin(f))}" stroke="var(--hot)" stroke-width="13" stroke-linejoin="round"/>
+<path d="M${r(E[0])} ${r(E[1])}H${r(H[0])}" stroke="var(--res)" stroke-width="3" stroke-dasharray="2 6"/><path d="M${r(H[0])} ${r(E[1])}V${r(H[1])}" stroke="var(--res)" stroke-width="1.5"/>
+<circle cx="${curl.sx}" cy="${curl.sy}" r="10" fill="var(--text)"/><circle cx="${r(E[0])}" cy="${r(E[1])}" r="8" fill="var(--text)"/><circle cx="${r(H[0])}" cy="${r(H[1])}" r="13" fill="var(--card)" stroke="var(--text)" stroke-width="3"/></svg>`;
 }
 
 export function tricepsChart() {
@@ -64,7 +64,7 @@ const short = (v) => (v >= 10000 ? num1(v / 1000) + 'k' : num1(v));
 export function columns(rows, sel, ends, name, label) {
   const { hi, ticks } = scale(0, Math.max(...rows.map((r) => r.v), 1e-6), true), w = 278 / rows.length, b = Math.min(18, Math.max(2, w - Math.min(3, w * 0.3)));
   const px = (i) => 40 + w * (i + 0.5), py = (v) => 134 - v / hi * 114;
-  const bar = (r, i) => { const x = px(i) - b / 2, h = 134 - py(r.v), q = Math.min(4, b / 2, h); return r.v ? `<path d="M${x.toFixed(1)} 134V${(134 - h + q).toFixed(1)}q0 -${q} ${q} -${q}h${(b - 2 * q).toFixed(1)}q${q} 0 ${q} ${q}V134Z" fill="${i === sel ? '#FF8A74' : '#8FA1B0'}"/>` : ''; };
+  const bar = (r, i) => { const x = px(i) - b / 2, h = 134 - py(r.v), q = Math.min(4, b / 2, h); return r.v ? `<path d="M${x.toFixed(1)} 134V${(134 - h + q).toFixed(1)}q0 -${q} ${q} -${q}h${(b - 2 * q).toFixed(1)}q${q} 0 ${q} ${q}V134Z" fill="${i === sel ? 'var(--hot)' : 'var(--mute)'}"/>` : ''; };
   return `<svg role="img" aria-label="${esc(label)}" viewBox="0 0 326 160" class="chart" data-on="${name}" data-xs="${rows.map((_, i) => px(i).toFixed(1)).join(',')}">
 <path d="${ticks.map((v) => `M40 ${py(v).toFixed(1)}H318`).join('')}" class="grid"/><g class="ax">${ticks.map((v) => `<text x="34" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${short(v)}</text>`).join('')}<text x="40" y="154">${ends[0]}</text><text x="318" y="154" text-anchor="end">${ends[1]}</text></g>${rows.map(bar).join('')}</svg>`;
 }
@@ -79,7 +79,7 @@ export function trend(pts, sel, name = 'trend') {
   const s = pts[sel], sx = px(s.t), sy = py(s.v);
   return `<svg role="img" aria-label="From ${d(t0)} to ${d(t1)}: ${num1(pts[0].v)} to ${num1(pts[pts.length - 1].v)}" viewBox="0 0 326 160" class="chart" data-on="${name}" data-xs="${pts.map((p) => px(p.t).toFixed(1)).join(',')}">
 <path d="${ticks.map((v) => `M40 ${py(v).toFixed(1)}H318`).join('')}" class="grid"/><g class="ax">${ticks.map((v) => `<text x="34" y="${(py(v) + 4).toFixed(1)}" text-anchor="end">${short(v)}</text>`).join('')}<text x="40" y="154">${d(t0)}</text>${t1 !== t0 ? `<text x="318" y="154" text-anchor="end">${d(t1)}</text>` : ''}</g>
-<path d="M${pts.map((p) => px(p.t).toFixed(1) + ' ' + py(p.v).toFixed(1)).join('L')}" stroke="#EDF2F4" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-<line x1="${sx.toFixed(1)}" y1="20" x2="${sx.toFixed(1)}" y2="134" class="cross"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" class="dot" style="fill:#EDF2F4"/></svg>`;
+<path d="M${pts.map((p) => px(p.t).toFixed(1) + ' ' + py(p.v).toFixed(1)).join('L')}" stroke="var(--text)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="${sx.toFixed(1)}" y1="20" x2="${sx.toFixed(1)}" y2="134" class="cross"/><circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" class="dot" style="fill:var(--text)"/></svg>`;
 }
 export { ELBOW, share, resistance };

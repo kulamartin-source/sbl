@@ -1,9 +1,9 @@
-# Páka
+# SBL
 
 A workout log for iPhone, used instead of Hevy. On top of logging it has a Learning tab with muscle leverage and exercises Hevy does not know (Keenan flaps, Toosa curl, TNF press).
 
 **Run on a computer:** `node test/serve.mjs` and open `http://localhost:5180`.
-**On an iPhone:** open https://kulamartin-source.github.io/sbl/ in Safari, then Share and Add to Home Screen. Import from Hevy only inside the app on the Home Screen, its storage is separate from Safari.
+**On an iPhone:** open https://kulamartin-source.github.io/sbl/ in Safari, then Share and Add to Home Screen. Import from Hevy only inside the app on the Home Screen, its storage is separate from Safari. iOS reads the name, icon and status bar only when the app is added, and every added copy has its own data: to get a new icon, save a backup, add the app again, restore the backup there and only then delete the old copy.
 
 All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 
@@ -20,8 +20,10 @@ All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 - `js/builder.js` splits, choice and order of exercises, sets and effort
 - `js/v-build.js`, `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js`, `js/v-stats.js` screens, `js/anim.js` animation player, `js/ui.js` dialogs and search, `js/app.js` routing
 - `anim/` exercise animations, `js/media.js` their index, `figure/` scripts that make them
-- Tests: `node --test test/`
+- `DESIGN.md` the rules the look follows, read it before changing `css/app.css`
+- Tests: `node --test "test/*.test.mjs"` (not the whole folder: `serve.mjs` is a server and never ends)
 - Deployment: `node test/stamp.mjs`, commit and push to `main`, GitHub Pages does the rest. Stamp writes the version and file list into `sw.js`, without it the phone does not fetch the new version.
+- The app used to be called Páka. The database `paka`, the caches `paka-…` and the mark `app: 'paka'` in backups keep that name on purpose: renaming them would cut people off from their saved workouts and backups.
 
 ## Animations
 Every exercise has a strip of 16 frames in `anim/`, rendered in Blender from the Z-Anatomy model. **These pictures are CC BY-SA 4.0**, credits are in [anim/LICENSE.md](anim/LICENSE.md). The model and everything derived from it stays out of the repository in `figure/work/`.
