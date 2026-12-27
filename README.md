@@ -11,11 +11,13 @@ All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 - **Plan builder:** pick 2 to 7 days a week and get splits that train every muscle 2 to 3.5 times, tick and order your muscles, choose from up to three exercises for each movement and save the result as routines. Sets and effort follow the frequency and can be changed.
 - **Workout:** routines, sets with RIR or RPE, last weights filled in, warm-up, drop and failure sets, warm-up and plate calculator, supersets, planned sets per muscle for a routine or a whole week, rest time and rep goal per exercise (automatic: one rep more than the best with that weight, or a range with a hint when to add weight), notes, new records announced right away, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
 - **Learning:** 19 muscles by fibre group, 173 exercises with an animation, some of them split by which part of the movement or which torso angle you train, a body to tap: it zooms in on that part and names its muscles, with the deeper ones uncovered on one side, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
+- **Know-how**, a part of Learning: planes of motion on a 3D figure that turns under a finger, cable setup with a pulley you can move to see where the rep gets hardest, which part of a movement belongs to which muscle and muscles over two joints. Every page ends with a verdict, sources and what in it is measured.
 - **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review.
 - **Settings:** RIR or RPE, automatic rep goal, backup with a reminder, offline animations, Hevy import.
 
 ## Files
 - `js/levers.js` measured leverage and what is computed from it, `js/muscles.js` muscle pages and sources, `js/exercises.js` exercise library, `js/draw.js` drawings
+- `js/knowhow.js` know-how topics, their sources and the cable geometry, `js/v-know.js` their pages, `js/turn.js` the 3D figure in WebGL
 - `js/hevy.js` CSV import, `js/stats.js` volume and one rep max, `js/store.js` storage
 - `js/builder.js` splits, choice and order of exercises, sets and effort
 - `js/v-build.js`, `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js`, `js/v-stats.js` screens, `js/anim.js` animation player, `js/ui.js` dialogs and search, `js/app.js` routing
@@ -26,7 +28,7 @@ All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 - The app used to be called Páka. The database `paka`, the caches `paka-…` and the mark `app: 'paka'` in backups keep that name on purpose: renaming them would cut people off from their saved workouts and backups.
 
 ## Animations
-Every exercise has a strip of 16 frames in `anim/`, rendered in Blender from the Z-Anatomy model. **These pictures are CC BY-SA 4.0**, credits are in [anim/LICENSE.md](anim/LICENSE.md). The model and everything derived from it stays out of the repository in `figure/work/`.
+Every exercise has a strip of 16 frames in `anim/`, rendered in Blender from the Z-Anatomy model. **These pictures and the 3D figure are CC BY-SA 4.0**, credits are in [anim/LICENSE.md](anim/LICENSE.md). The full model and the working files stay out of the repository in `figure/work/`.
 
 - `figure/build.py` turns the model into a figure (`body.py`, `skin.py`, `bones.py`, `weights.py`), `rig.py` bends it, `kit.py` builds the equipment
 - `figure/moves_1.py` to `moves_5.py` hold the poses, one entry per exercise
@@ -35,3 +37,4 @@ Every exercise has a strip of 16 frames in `anim/`, rendered in Blender from the
 - Pack it for the app: `python figure/pack.py face-pull` (without a name packs all)
 - `figure/map.py` renders the body map (`anim/body.webp`, `anim/body-id.webp`, `js/bodymap.js`), the app tints it in `js/body.js`
 - `figure/deep.py` takes bones and deep muscles from the model, `figure/atlas.py` renders the close views for Learning (`anim/body-<view>.webp`, `js/atlasmap.js`), `js/atlas.js` zooms into them and places the labels. `figure/fine.py` smooths the borders between fibre groups in both
+- `figure/turn.py` makes the 3D figure for the planes of motion (`anim/body-3d.bin`) from `figure.npz`, `rig.npz` and `bones.npz` in `figure/work/`. It needs no Blender, `pip install trimesh embreex fast-simplification scipy` is enough.
