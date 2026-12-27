@@ -3,7 +3,7 @@ import { S, save, getEx, allEx } from './store.js';
 import { EXERCISES, norm } from './exercises.js';
 import { MUSCLES, REGIONS, SOURCES, muscleOf, elbowVerdict } from './muscles.js';
 import { CURLS, index, share, resistance } from './levers.js';
-import { leverChart, resChart, armDrawing, tricepsChart, armBars, groupName, bars, trend } from './charts.js';
+import { leverChart, resChart, armDrawing, tricepsChart, armBars, groupName, bars, trend, romChart } from './charts.js';
 import { DRAW } from './draw.js';
 import { esc, num, num1, plural, day, ICON, setText } from './util.js';
 import { acts, inputs, changes, picks, R, search, starts, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast, jump, spy, pills, head, effort, setName } from './ui.js';
@@ -79,7 +79,7 @@ export function muscle(id) {
 ${m.charts.map(chart).join('')}
 ${m.verdict ? verdict(m.verdict()) : ''}
 ${m.extra ? `<section class="card"><h2>${esc(m.extra[0])}</h2><p class="soft">${esc(m.extra[1])}</p></section>` : ''}
-<section class="card"><h2>How much to trust this</h2><dl class="facts">${m.trust.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${m.src.length ? `<div class="links">${m.src.map((s) => `<a href="${SOURCES[s][1]}" target="_blank" rel="noopener">${SOURCES[s][0]}</a>`).join('')}</div><p class="small">The studies were found through PubMed.</p>` : ''}</section>
+<section class="card"><h2>How much to trust this</h2><dl class="facts">${m.trust.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${m.src.length ? `<div class="links">${m.src.map((s) => `<a href="${SOURCES[s][1]}" target="_blank" rel="noopener">${SOURCES[s][0]}</a>`).join('')}</div><p class="small">The studies were found through PubMed${m.src.includes('farias') ? ', the preprint on Research Square' : ''}.</p>` : ''}</section>
 ${more.length ? `<h2 class="sec">More exercises</h2><div class="list">${more.map(exLink).join('')}</div>` : ''}`;
 }
 
@@ -110,6 +110,8 @@ acts.exKind = (b) => { kind = b.dataset.a; sel = -1; R.render(); };
 acts.exSpan = (b) => { span = b.dataset.a === 'all' ? 'all' : +b.dataset.a; sel = -1; R.render(); };
 acts.exMany = () => { many = true; R.render(); };
 picks.exercise = (k) => { if (k === sel) return; sel = k; document.getElementById('x-rec').outerHTML = recordsCard(exId); };
+const PEAK = { 'pec-clav': 'Upper chest', 'pec-cost': 'Lower chest', 'delt-ant': 'Front delt', 'delt-mid': 'Side delt', 'lat-thor': 'Lats' };
+const romCard = (x) => (x.rom ? `<section class="card"><h2>Which part of the movement</h2><p class="soft">The arm goes from ${x.rom.from}° to ${x.rom.to}°.</p>${romChart(x.rom, x.rom.peaks.map(([r, a]) => [PEAK[r], a, x.p.includes(r)]))}<div class="key"><span><i class="hot"></i>This version</span>${x.rom.hard ? '<span><i class="res"></i>Hardest part</span>' : ''}<span><b></b>Largest leverage</span></div><p class="small">${x.rom.note ? esc(x.rom.note) + ' ' : ''}Leverage was measured up to 120° on cadavers, nobody has compared how the versions grow the muscle.</p></section>` : '');
 export function exercise(id) {
   const x = getEx(id);
   if (x.missing) return head('Exercise not found', { back: '#/learning' });
@@ -120,7 +122,7 @@ export function exercise(id) {
 ${rel?.pair ? `<div class="stack"><div class="seg" role="group" aria-label="The version you do">${[rel, getEx(rel.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<button data-act="setBase" data-a="${esc(id)}" data-b="${v.id}" aria-pressed="${v.id === rel.id}">${v.label}</button>`).join('')}</div><p class="small" style="padding:0 4px">Pick the version you do. It sets the muscles for all your sets of this exercise.</p></div>` : ''}${x.pair ? `<div class="seg" role="group" aria-label="Exercise version">${[x, getEx(x.pair[0])].sort((a, b) => (a.label > b.label ? 1 : -1)).map((v) => `<a href="#/exercise/${v.id}" data-act="swap"${v.id === id ? ' aria-current="page"' : ''}>${v.label}</a>`).join('')}</div>` : ''}
 ${player(x)}
 <section class="card" id="x-how" data-spy tabindex="-1">${x.draw ? DRAW[x.draw] : ''}${x.act ? `<h2>${esc(x.act)}</h2>` : ''}${x.why ? `<p class="soft">${esc(x.why)}</p>` : '<p class="soft">Custom exercise. You can write the setup into the note below.</p>'}${x.hard ? `<p class="small">Resistance: ${esc(x.hard)}.</p>` : ''}${x.eq ? `<p class="small">Equipment: ${esc(x.eq)}</p>` : ''}${x.basis ? `<p class="small">Based on: ${esc(x.basis)}</p>` : ''}${ms.length ? `<div class="chips">${ms.map((m) => `<a href="#/muscle/${m.id}">Leverage and verdict: ${m.name}</a>`).join('')}</div>` : ''}</section>
-${x.steps.length ? `<section class="card"><h2>How to, step by step</h2>${rel ? `<p class="small">Taken from the related exercise <a href="#/exercise/${rel.id}">${esc(rel.name)}</a>, details may differ.</p>` : ''}<ol>${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="err"><strong>Common mistake:</strong> ${esc(x.err)}</p>${x.note ? `<p class="small">${esc(x.note)}</p>` : ''}</section>` : ''}
+${romCard(x)}${x.steps.length ? `<section class="card"><h2>How to, step by step</h2>${rel ? `<p class="small">Taken from the related exercise <a href="#/exercise/${rel.id}">${esc(rel.name)}</a>, details may differ.</p>` : ''}<ol>${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p class="err"><strong>Common mistake:</strong> ${esc(x.err)}</p>${x.note ? `<p class="small">${esc(x.note)}</p>` : ''}</section>` : ''}
 <section class="card"><label for="note"><h2>My settings</h2></label><input id="note" data-inp="note" data-a="${esc(id)}" value="${esc(S.notes[id] ?? '')}" maxlength="200" placeholder="For example pulley 14, cuff 2nd hole" autocomplete="off"><p class="small">Shown with the exercise in every workout.${/cable/.test(x.eq ?? '') ? ' <a href="#/know/cables">Where to put the pulley</a>' : ''}</p></section>
 <button class="primary" data-act="addEx" data-a="${esc(id)}">${S.active ? 'Add to the workout in progress' : 'Start a workout with this exercise'}</button>
 ${rec}${hist}

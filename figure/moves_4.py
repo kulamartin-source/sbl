@@ -4,10 +4,14 @@ M = {}
 def m(id, cam, pose, eq=None, **k): M[id] = dict(cam=cam, pose=pose, eq=eq, **k)
 GRAB = dict(up=(16, 40), fore=(0, -1, 0), el=70, pron=88)
 # machines you sit in
-def legx(K, st, u): seatpad(K, st, L=.46, fy=-.12); backpad(K, st, .93, 1.50); k = (st['legr']['K'] + st['legl']['K']) / 2; i = st['legr']; f = i['f']; n = nz(np.cross(f, X)); n = n if np.dot(n, i['toe']) > 0 else -n; r = (st['legr']['A'] + st['legl']['A']) / 2 - f * .06 + n * .095; K.roller(r, X, .40, .05); s = X * .27; K.tube([k + s, r + s * .8 + f * 0], .02, 1); K.tube([k - s, r - s * .8], .02, 1); [K.cyl(k + q * X * .24, k + q * X * .30, .06, 0) for q in (-1, 1)]; [K.cyl(st['arm' + q]['grip'] - Z * .06, st['arm' + q]['grip'] + Z * .06, .016, 5) for q in 'rl']
+def legx(K, st, u, back=True): seatpad(K, st, L=.46, fy=-.12); back and backpad(K, st, .93, 1.50); k = (st['legr']['K'] + st['legl']['K']) / 2; i = st['legr']; f = i['f']; n = nz(np.cross(f, X)); n = n if np.dot(n, i['toe']) > 0 else -n; r = (st['legr']['A'] + st['legl']['A']) / 2 - f * .06 + n * .095; K.roller(r, X, .40, .05); s = X * .27; K.tube([k + s, r + s * .8 + f * 0], .02, 1); K.tube([k - s, r - s * .8], .02, 1); [K.cyl(k + q * X * .24, k + q * X * .30, .06, 0) for q in (-1, 1)]; [K.cyl(st['arm' + q]['grip'] - Z * .06, st['arm' + q]['grip'] + Z * .06, .016, 5) for q in 'rl']
 m('leg-extension', (-42, 12), AB(sit(.52, -26, arm=dict(up=(20, 20), fore=(0, -1, 0), el=40, thumb=UPT), leg=dict(hip=(0, 0, 0))), {}), legx)
 def lx(u): p = dict(pos=(0, 0, .60), rot=(-26, 0, 0), arm=dict(up=(14, -30), fore=(0, -1, -.3), el=36, pron=85), leg=dict(hip=(62, 5, 2), knee=98 - 94 * u, ankle=5)); return p
 M['leg-extension']['pose'] = lx
+def legxf(K, st, u):  # the same machine, the body leans off the backrest
+    n = V3(0, -np.cos(np.radians(8)), np.sin(np.radians(8))); legx(K, st, u, back=False); K.pad((0, .245, .86), .62, .30, .07, np.cross(n, -X), n); K.beam((0, .29, .80), (0, .29, .03), .06)
+def lxf(u): return dict(pos=(0, 0, .60), rot=(30, 0, 0), spine=(12, 0, 0), neck=(-22, 0, 0), arm=dict(hand=(-.27, -.20, .60), thumb=FWDT, pole=(-.5, 1, .1), rel=0), leg=dict(hip=(118, 5, 2), knee=98 - 94 * u, ankle=5))
+m('leg-extension-forward', (-42, 12), lxf, legxf)
 def lcs(u): return dict(pos=(0, 0, .60), rot=(-14, 0, 0), arm=dict(up=(14, 20), fore=(0, -1, -.2), el=46, pron=85), leg=dict(hip=(76, 5, 2), knee=8 + 98 * u, ankle=12))
 def legc(K, st, u): seatpad(K, st, L=.46, fy=-.12); backpad(K, st, .93, 1.50); k = (st['legr']['K'] + st['legl']['K']) / 2; i = st['legr']; f = i['f']; n = nz(np.cross(f, X)); n = n if np.dot(n, i['toe']) > 0 else -n; r = (st['legr']['A'] + st['legl']['A']) / 2 - f * .06 - n * .09; K.roller(r, X, .40, .05); [K.tube([k + q * X * .27, r + q * X * .22], .02, 1) for q in (-1, 1)]; [K.cyl(k + q * X * .24, k + q * X * .30, .06, 0) for q in (-1, 1)]; t = k - st['legr']['u'] * .12 + Z * .125; K.roller(t, X, .46, .05); [K.tube([t + q * X * .27, k + q * X * .27], .016, 1) for q in (-1, 1)]
 m('seated-leg-curl', (-78, 10), lcs, legc)
@@ -26,6 +30,7 @@ def hipp(out, back=True):
         K.beam((0, 0, .32), (0, -.35, .32), .06)
     return f
 m('hip-abduction', (-128, 20), lambda u: merge(hipm(5, 40)(u), dict(rot=(14, 0, 0), leg=dict(hip=(104, 5 + 35 * u, 0)), arm=dict(up=(16, 50), fore=(.1, -1, 0), el=40))), hipp(True, False), brief=True); m('hip-adduction', (-16, 26), hipm(42, 4), hipp(False), brief=True)
+m('hip-abduction-forward', (-128, 20), lambda u: merge(hipm(5, 40)(u), dict(rot=(43, 0, 0), spine=(1, 0, 0), neck=(-26, 0, 0), leg=dict(hip=(133, 5 + 35 * u, 0)), arm=dict(hand=(-.16, -.74, .84), thumb=OVER, pole=(-.6, .6, -1), rel=0))), lambda K, st, u: (hipp(True, False)(K, st, u), K.cyl(mid(st) - X * .24, mid(st) + X * .24, .016, 5), K.beam((0, -.76, .03), (0, -.76, .84), .05), K.beam((0, -.76, .03), (0, 0, .03), .05)), brief=True)
 # squats: the bar stays over the mid foot
 def sq(rests, lean, z, w=.17, toe=.45, by=-.02, fy=.04, top=.845, **k):
     def f(u):
