@@ -18,11 +18,14 @@ def vbar(K, c, st, to, t=None):
 m('lat-pulldown', (155, 14), AB(merge(pd, dict(arm=dict(hand=(-.43, -.20, 1.56), thumb=OVER, pole=(-.6, -.15, -1), rel=0))), dict(rot=(-16, 0, 0), spine=(-6, 0, 0), arm=dict(hand=(-.43, -.12, 1.10), pole=(-.5, .15, -1), sc=(0, -4, 0)))), pdeq(longbar))
 m('close-pulldown', (140, 14), AB(merge(pd, dict(arm=dict(hand=(-.055, -.24, 1.57), thumb=BACKT, pole=(-.5, -.5, -1), rel=0))), dict(rot=(-18, 0, 0), spine=(-6, 0, 0), arm=dict(hand=(-.055, -.13, 1.10), pole=(-.45, .1, -1)))), pdeq(lambda K, st: vbar(K, mid(st), st, TOP)))
 m('underhand-pulldown', (140, 14), AB(merge(pd, dict(arm=dict(hand=(-.19, -.20, 1.58), thumb=UNDER, pole=(-.2, -.6, -1), rel=0))), dict(rot=(-16, 0, 0), spine=(-6, 0, 0), arm=dict(hand=(-.19, -.12, 1.08), pole=(-.15, .1, -1)))), pdeq(shortbar))
-FP = V3(-.95, .0, 2.05)
-m('keenan-frontal', (172, 10), AB(sit(.43, 0, spine=(0, 6, 0), armr=F(128, 8, 75, (.4, -.6, 0), pron=60, curl=.3), arml=ONHIP), dict(spine=(0, -8, 0), armr=F(14, -10, 75, (.4, -1, 0), pron=60, curl=.3))), lambda K, st, u: (K.bench(-.42, .36, .43), armcuff(K, st, FP), K.tower(FP, (1, 0, 0))), fit=[(-.8, 0, 1.75)])
-SP = V3(-.12, -1.0, 1.95)
-m('keenan-sagittal', (-112, 10), AB(sit(.43, 14, armr=F(128, 80, 70, (0, 0, 1), pron=60, curl=.3), arml=dict(up=(24, 70), fore=(.2, -1, 0), el=50, pron=80, curl=.2)), dict(rot=(4, 0, 0), spine=(-6, 0, 0), armr=F(28, -78, 70, (0, -1, -.4), pron=60, curl=.3))), lambda K, st, u: (K.bench(-.36, .42, .43), armcuff(K, st, SP), K.tower(SP, (0, 1, 0))), fit=[(-.1, -.8, 1.7)])
+FP = V3(-.95, .0, 2.05); KP = V3(-.90, .0, 1.30)  # KP: slightly above the shoulder, so the cable pulls the arm up and out over the whole range
+FLAP = dict(fore=(0, -1, 0), pron=60, curl=.35)  # the forearm keeps pointing forward, so the upper arm does not rotate
+m('keenan-frontal', (-156, 12), AB(sit(.43, 0, w=.20, armr=F(102, 0, 98, **FLAP), arml=ONHIP), dict(armr=F(13, 0, 98, **FLAP))), lambda K, st, u: (K.bench(-.42, .36, .43), armcuff(K, st, KP, side=True), K.tower(KP, (1, 0, 0), top=1.6)), fit=[(-1.06, 0, 1.45)])
+SP = V3(-.17, -1.0, 1.95)
+def ksag(u):  # the upper arm stays in the sagittal plane, the forearm points inwards so the cable passes beside it
+    e = 118 - 128 * u; r = np.radians(e); f = tuple(X * (.95 - .45 * u) + V3(0, -np.cos(r), np.sin(r)) * (.45 + .45 * u)); return sit(.43, 12 - 10 * u, spine=(-4 * u, 0, 0), armr=F(e, 88, 98, f, pron=60, curl=.35), arml=ONKNEE)
 ONKNEE = dict(up=(24, 70), fore=(.2, -1, 0), el=50, pron=80, curl=.2)
+m('keenan-sagittal', (-112, 10), ksag, lambda K, st, u: (K.bench(-.36, .42, .43), armcuff(K, st, SP, side=True), K.tower(SP, (0, 1, 0))), fit=[(-.1, -.8, 1.7)])
 def onecable(P, face): return lambda K, st, u: (K.bench(-.36, .42, .43), K.handle(st['armr']['grip'], st['armr']['g'], P), K.tower(P, face))
 m('sa-pulldown', (172, 10), AB(sit(.43, 0, spine=(0, 6, 0), armr=dict(hand=(-.585, -.03, 1.535), thumb=BACKT, pole=(-.3, -.3, -1), rel=0), arml=ONHIP), dict(spine=(0, -8, 0), armr=dict(hand=(-.37, -.03, 1.00), pole=(-.05, .1, -1)))), onecable(FP, (1, 0, 0)), fit=[(-.8, 0, 1.75)])
 SQ = V3(-.17, -1.0, 1.95)
@@ -38,12 +41,20 @@ m('chin-up', (150, 6), hang(.18, UNDER, (-.2, -.6, -1), (-.2, .05, -1), .20), pu
 def par(K, st): [K.cyl((g[0], -.16, BZ), (g[0], .16, BZ), .016, 5) for g in grips(st)]; K.cyl((-.75, .16, BZ), (.75, .16, BZ), .016, 1)
 m('neutral-pull-up', (145, 6), hang(.16, BACKT, (-.4, -.5, -1), (-.4, .1, -1), .20), pullup(0, extra=par))
 PR = V3(0, -1.05, 2.0)
-m('lat-prayer', (108, 8), AB(hinge(42, .16, .82, spine=6, arm=F(152, 88, 14, (.4, 0, -1), thumb=OVER)), dict(rot=(28, 0, 0), spine=(-4, 0, 0), arm=F(22, 80, 10, (.4, -1, 0), thumb=OVER))), lambda K, st, u: (K.cyl(mid(st) - X * .3, mid(st) + X * .3, .0145, 1), K.cable(mid(st), PR), K.tower(PR, (0, 1, 0))), fit=[(0, -.85, 1.6)])
+m('lat-prayer', (108, 8), lambda u: hinge(42 - 14 * u, .16, .82, spine=6 - 10 * u, neck=(-18.9, 0, 0), arm=arc(152 - 130 * u, 14 - 4 * u, pl=88 - 8 * u, thumb=OVER)), lambda K, st, u: (K.cyl(mid(st) - X * .3, mid(st) + X * .3, .0145, 1), K.cable(mid(st), PR), K.tower(PR, (0, 1, 0))), fit=[(0, -.85, 1.6)])
 def povr(K, st, u):
     seatpad(K, st); backpad(K, st); s = st['armr']['S'];
     for x in (-.36, .36): c = V3(x, s[1], s[2]); g = V3(x, mid(st)[1], mid(st)[2]); K.cyl(c - X * .03, c + X * .03, .055, 0); K.tube([c, g], .022, 1); K.beam(c + V3(0, .02, 0), (x, .34, .03), .06)
     K.cyl(mid(st) - X * .36, mid(st) + X * .36, .016, 5)
-m('pullover-machine', (112, 10), AB(sit(.43, -6, arm=F(158, 88, 34, (.2, 0, -1), thumb=OVER)), dict(spine=(6, 0, 0), arm=F(26, 82, 40, (.2, -1, 0), thumb=OVER))), povr)
+m('pullover-machine', (112, 10), lambda u: sit(.43, -6, spine=(6 * u, 0, 0), arm=arc(158 - 132 * u, 34 + 6 * u, pl=88 - 6 * u, inw=.2, thumb=OVER)), povr)
+def scp(e0, e1, b0, b1, P):  # seated cable pullover: back on a 45 degree bench, back to the machine, the cable runs over the head
+    def eq(K, st, u):
+        seatpad(K, st, L=.40, fy=-.10); backpad(K, st, .93, 1.52, post=False); c = st['at']('chest', (0, .10, 1.22)); K.beam(c, (0, c[1] + .02, .03), .06); K.beam((0, -.22, .03), (0, c[1] + .22, .03), .06); K.beam((-.24, c[1] + .22, .025), (.24, c[1] + .22, .025), .05)
+        K.cyl(mid(st) - X * .27, mid(st) + X * .27, .0145, 1); K.ball(mid(st), .02, 1); K.cable(mid(st), P); K.tower(P, (0, -1, 0))
+    return (lambda u: sit(.43, -45, neck=(10, 0, 0), arm=arc(e0 + (e1 - e0) * u, b0 + (b1 - b0) * u, thumb=OVER))), eq
+PL, PC = V3(0, 1.30, 2.05), V3(0, 1.30, 1.15)
+m('seated-pullover-lats', (112, 8), *scp(150, 22, 16, 14, PL), fit=[(0, 1.42, 1.9)], th=9)
+m('seated-pullover-chest', (56, 12), *scp(182, 105, 20, 16, PC), fit=[(0, 1.42, 1.5)], th=3)
 m('db-pullover', (112, 14), AB(supine(.43, arm=dict(up=(166, 80), fore=(.45, .1, 1), el=30, pron=62, curl=.6), spine=(-10, 0, 0)), dict(spine=(-4, 0, 0), arm=dict(up=(88, 80), el=22))), lambda K, st, u: (K.bench(-.62, .5, .43), K.db(mid(st) + st['armr']['fw'] * .02, nz(st['armr']['f'] + st['arml']['f']), .075, .13, .09)))
 # rows
 W0, W1 = H(.30, -.44, 1.01, OVER, (-1, .4, -.35)), H(.47, -.17, 1.28, OVER, (-1, .6, -.3), sc=(0, -8, 0))

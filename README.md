@@ -10,7 +10,7 @@ All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 ## What it does
 - **Plan builder:** pick 2 to 7 days a week and get splits that train every muscle 2 to 3.5 times, tick and order your muscles, choose from up to three exercises for each movement and save the result as routines. Sets and effort follow the frequency and can be changed.
 - **Workout:** routines, sets with RIR or RPE, last weights filled in, warm-up, drop and failure sets, warm-up and plate calculator, supersets, planned sets per muscle for a routine or a whole week, rest time and rep goal per exercise (automatic: one rep more than the best with that weight, or a range with a hint when to add weight), notes, new records announced right away, rest timer with sound. The timer cannot beep on a locked phone, a web app needs a server for that.
-- **Learning:** 19 muscles by fibre group, 166 exercises with an animation, a body to tap: it zooms in on that part and names its muscles, with the deeper ones uncovered on one side, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
+- **Learning:** 19 muscles by fibre group, 173 exercises with an animation, some of them split by which part of the movement or which torso angle you train, a body to tap: it zooms in on that part and names its muscles, with the deeper ones uncovered on one side, grip, setup, records and full history, leverage charts, a verdict and what in it is measured and what is an estimate.
 - **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review.
 - **Settings:** RIR or RPE, automatic rep goal, backup with a reminder, offline animations, Hevy import.
 
@@ -30,6 +30,7 @@ Every exercise has a strip of 16 frames in `anim/`, rendered in Blender from the
 
 - `figure/build.py` turns the model into a figure (`body.py`, `skin.py`, `bones.py`, `weights.py`), `rig.py` bends it, `kit.py` builds the equipment
 - `figure/moves_1.py` to `moves_5.py` hold the poses, one entry per exercise
+- The red and pink come from `p` and `s` in `js/exercises.js`. After a change there or a new exercise, refresh `figure/work/targets.json` before rendering: `node -e "import('./js/exercises.js').then(({ EXERCISES: E }) => require('fs').writeFileSync('figure/work/targets.json', JSON.stringify(Object.fromEntries(E.map((e) => [e.id, { p: e.p, s: e.s }])))))"`
 - Render one exercise: `blender -b -Y --factory-startup --python figure/render.py -- <full path to figure/work> <full path to figure/work/out> face-pull 16 480`
 - Pack it for the app: `python figure/pack.py face-pull` (without a name packs all)
 - `figure/map.py` renders the body map (`anim/body.webp`, `anim/body-id.webp`, `js/bodymap.js`), the app tints it in `js/body.js`

@@ -82,10 +82,10 @@ export function parseHevy(text) {
 }
 
 const ALIAS = new Map();
-EXERCISES.forEach((e) => [e.name, ...(e.was ? [e.was] : []), ...(e.alias ?? [])].forEach((a) => { if (!ALIAS.has(norm(a))) ALIAS.set(norm(a), e); }));
+EXERCISES.forEach((e) => [e.name, ...e.was, ...(e.alias ?? [])].forEach((a) => { if (!ALIAS.has(norm(a))) ALIAS.set(norm(a), e); }));
 // Exact names map straight to a library exercise, related ones get a custom exercise with base.
 // was: names from the first version of the library, so a repeated import finds the same exercises.
-export const EXACT = new Set(EXERCISES.flatMap((e) => [norm(e.name), ...(e.was ? [norm(e.was)] : []), ...(e.niche ? (e.alias ?? []).filter((a) => !/\(/.test(a)).map(norm) : [])]));
+export const EXACT = new Set(EXERCISES.flatMap((e) => [norm(e.name), ...e.was.map(norm), ...(e.niche ? (e.alias ?? []).filter((a) => !/\(/.test(a)).map(norm) : [])]));
 
 const GUESS = [
   [/leg curl|hamstring|nordic/, 'ham-bi'], [/wrist|forearm|grip/, 'wrist-flex'], [/hammer|reverse curl/, 'brachiorad'], [/curl/, 'bic-long'],
