@@ -18,6 +18,8 @@ def mid(st): return (st['armr']['grip'] + st['arml']['grip']) / 2
 def grips(st): return st['armr']['grip'], st['arml']['grip']
 def H(x, y, z, thumb=OVER, pole=(-1, 0, -1), **k): return dict(hand=(-x, y, z), thumb=thumb, pole=pole, **k)
 def F(el, pl, bend=8, fore=(0, -1, 0), **k): return dict(up=(el, pl), fore=fore, el=bend, **k)
+def arc(e, bend, pl=86, inw=.45, **k):  # upper arm e degrees from the side, in front of the body; the elbow bends the way it really can, also overhead
+    r = np.radians(e); return F(e, pl, bend, tuple(X * inw + V3(0, -np.cos(r), np.sin(r))), **k)
 HIP = .861
 REST = dict(up=(9, 15), fore=(.15, -1, 0), el=10, pron=62, curl=.5)
 ONHIP = dict(up=(38, -25), fore=(.75, -.55, 0), el=98, pron=95, curl=.4, wf=-10)
@@ -40,8 +42,9 @@ def chestpad(K, st, z0=1.05, z1=1.36, y=-.142, w=.26, post=(0, -.35, 0), b='ches
     if post is not None: q = st['at'](b, (0, y - .07, (z0 + z1) / 2)); e = np.array([0, q[1] + post[1], post[2] or .03]); K.beam(q, e, .06)
 def seatpad(K, st, L=.36, w=.32, drop=.09, fy=-.05, leg=True): c = st['at']('pelvis', (0, .005, HIP)); K.seat(c[1] + fy, c[2] - drop, w, L, leg=leg)
 def dbs(K, st, r=.062, sides='rl', **k): [K.db(st['arm' + s]['grip'], st['arm' + s]['g'], r, **k) for s in sides]
-def cuff(K, p, d, to, r=.054, w=.06): d = nz(d); K.cyl(p - d * w / 2, p + d * w / 2, r, 5); to = np.asarray(to, float); q = p + nz(to - p) * (r + .01); K.ball(q, .012, 1); K.cable(q, to)
-def armcuff(K, st, to, s='r'): i = st['arm' + s]; cuff(K, i['E'] - i['u'] * .06, i['u'], to)
+def cuff(K, p, d, to, r=.054, w=.06, side=False):  # side: the ring stays on the side of the limb, so the cable does not run through the joint
+    d = nz(d); K.cyl(p - d * w / 2, p + d * w / 2, r, 5); to = np.asarray(to, float); e = to - p; q = p + nz(e - d * np.dot(e, d) * side) * (r + .01); K.ball(q, .012, 1); K.cable(q, to)
+def armcuff(K, st, to, s='r', **k): i = st['arm' + s]; cuff(K, i['E'] - i['u'] * .06, i['u'], to, **k)
 def anklecuff(K, st, to, s='r'): i = st['leg' + s]; cuff(K, i['A'] - i['f'] * .06, i['f'], to, .05)
 def smith(K, c, w=.62, top=2.1, plates=((.2, .05),)): K.bar(c, X, L=1.7, plates=plates, sleeve=.2, fit=.5); [(K.cyl((x, c[1], .02), (x, c[1], top), .018, 1, fit=False), K.box((x, c[1], c[2]), (.06, .07, .11), None, 0, .01, fit=False), K.beam((x, c[1] - .3, .03), (x, c[1] + .3, .03), .05, fit=False)) for x in (-w, w)]
 def lever(K, st, pivot, sides='rl', a=None, w=.05, L=.12, bend=None):  # machine arms from the grips to a pivot (given for the right side)

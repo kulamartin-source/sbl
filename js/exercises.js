@@ -1,5 +1,8 @@
 // Exercise library. p = fibres the exercise targets (a set counts as 1), s = fibres that help (a set counts as 0.5).
 // grip = how wide and which way the hands face, shown next to the name. alias = Hevy names used by the import.
+// pair = the other version of the same exercise and its label, was = earlier names, a repeated import has to find them.
+// rom = which part of the movement this version covers, in degrees of the arm from the torso (0 at your side, 180 overhead):
+// peaks = where the fibres have their largest leverage (Ackland 2008, table 1), hard = where the resistance is above 90 % of its maximum.
 const E = (id, name, eq, p, s, d) => ({ id, name, eq, p: p.split(' '), s: s ? s.split(' ') : [], ...d });
 
 export const EXERCISES = [
@@ -8,7 +11,7 @@ export const EXERCISES = [
     niche: 1, pair: ['keenan-sagittal', 'Sagittal'], label: 'Frontal', draw: 'keenanF', grip: 'Cuff above the elbow, no hand grip',
     act: 'Shoulder adduction in the frontal plane',
     why: 'The iliac fibres run from the pelvis to the upper arm. When the arm comes down along your side, they and the lumbar fibres have some of the largest leverage. Teres major and the lower chest help. The cuff sits above the elbow, so biceps and grip drop out.',
-    steps: ['Set the pulley at shoulder height or slightly above.', 'Tighten the cuff on the upper arm just above the elbow. It must not slide and your hand must not tingle.', 'Stand side-on to the machine with the working arm closer to the pulley. You can brace your torso on a bench.', 'Keep the elbow bent 90 to 120° and pull the arm down along your side to the ribs. The load will be much lower than on a pulldown.'],
+    steps: ['Set the pulley at shoulder height or slightly above.', 'Tighten the cuff on the upper arm just above the elbow. It must not slide and your hand must not tingle.', 'Sit astride a flat bench or stand, side-on to the machine, with the working arm closer to the pulley.', 'Keep the elbow bent 90 to 120° and pull the arm down along your side to the ribs. The load will be much lower than on a pulldown.'],
     err: 'the elbow drifts in front of the torso. At that point it is a different exercise.',
     src: [['Frontal version, tylerpath on TikTok', 'https://www.tiktok.com/@tylerpath/video/7518180062718414135'], ['Both versions with video, Brolic guide', 'https://brolic.app/guides/keenan-flaps/']],
     basis: 'Ackland 2008 (fibre leverage)',
@@ -88,13 +91,31 @@ export const EXERCISES = [
     err: 'kicking your legs and using momentum to get up.',
     alias: ['Chin Up', 'Chin Up (Weighted)', 'Chin Up (Assisted)'],
   }),
-  E('lat-prayer', 'Lat prayer', 'cable, rope or bar', 'lat-thor lat-lumb teres', 'lat-iliac tri-long delt-post', {
-    niche: 1, grip: 'Shoulder width, straight arms',
+  E('lat-prayer', 'Straight arm lat pulldown', 'cable, rope or bar', 'lat-thor lat-lumb teres', 'lat-iliac tri-long delt-post', {
+    niche: 1, was: 'Lat prayer', grip: 'Shoulder width, straight arms',
     act: 'Shoulder extension in the sagittal plane',
-    why: 'The elbows barely bend, so the biceps cannot help. Only the shoulder moves.',
+    why: 'Also called lat pullover or lat prayer. The elbows barely bend, so the biceps cannot help. Only the shoulder moves.',
     steps: ['Set the pulley high, take a step back and hinge at the hips.', 'Keep a slight, constant bend in the elbows.', 'Sweep your hands down in an arc to your thighs.', 'Return slowly until you feel a stretch along the ribs.'],
     err: 'bending the elbows and pushing with the triceps.',
-    alias: ['Straight Arm Lat Pulldown (Cable)', 'Rope Straight Arm Pulldown', 'Straight Arm Pulldown'],
+    alias: ['Straight Arm Lat Pulldown (Cable)', 'Rope Straight Arm Pulldown', 'Straight Arm Pulldown', 'Lat Pullover', 'Lat Pullover (Cable)', 'Pullover (Cable)'],
+  }),
+  E('seated-pullover-lats', 'Seated cable pullover, lats', 'cable, bar, incline bench', 'lat-thor lat-lumb teres', 'lat-iliac delt-post tri-long', {
+    niche: 1, pair: ['seated-pullover-chest', 'Lower chest'], label: 'Lats', grip: 'Just inside shoulder width, almost straight arms',
+    act: 'Shoulder extension, hardest in the middle',
+    why: 'You sit with your back to the machine and pull the cable over your head. In this plane the lats have their largest leverage with the arms about 45° in front of the body and almost none at 120°. With the pulley at the very top the cable is hardest in the middle and still pulls on the way to your hips.',
+    rom: { from: 150, to: 20, peaks: [['lat-thor', 45], ['pec-cost', 98]], hard: [70, 120], note: 'At 45° the cable still has about two thirds of its maximum. A flatter bench moves the hardest part closer to it.' },
+    steps: ['Put a bench at 45° in front of the cable machine, with its back to the machine, and set the pulley to the very top.', 'Sit down with the bar above your head, elbows slightly bent and fixed.', 'Pull the bar in an arc over your head and down to your hips.', 'Return until your arms are almost overhead. You do not need the last bit of the stretch, the lats barely pull there.'],
+    err: 'setting the pulley low. The cable is then hardest overhead, and that is the lower chest version.',
+    basis: 'Ackland 2008 (leverage by angle), resistance calculated from the position of the pulley',
+  }),
+  E('seated-pullover-chest', 'Seated cable pullover, lower chest', 'cable, bar, incline bench', 'pec-cost', 'teres delt-post tri-long lat-thor', {
+    niche: 1, pair: ['seated-pullover-lats', 'Lats'], label: 'Lower chest', grip: 'Just inside shoulder width, almost straight arms',
+    act: 'Shoulder extension, hardest overhead',
+    why: 'The costal fibres pull a raised arm down too. Their largest leverage is at about 98°, so in the upper part of the movement, where the lats have the least. With the pulley just above your head the cable is hardest in the stretch, and you stop before the lats take over.',
+    rom: { from: 180, to: 105, peaks: [['lat-thor', 45], ['pec-cost', 98]], hard: [125, 175], note: 'Teres major helps the whole way and has more leverage than either of them.' },
+    steps: ['Put a bench at 45° in front of the cable machine, with its back to the machine, and set the pulley just above your head as you sit.', 'Hold the bar over your head, elbows slightly bent and fixed, and let the cable pull your arms back in line with your torso.', 'Pull the bar forward in an arc until it is in front of your forehead.', 'Stop there and go back slowly into the stretch.'],
+    err: 'pulling all the way to the hips. The cable gets light and the lats finish the rep.',
+    basis: 'Ackland 2008 (leverage by angle), resistance calculated from the position of the pulley',
   }),
   E('pullover-machine', 'Machine pullover', 'pullover machine', 'lat-thor lat-lumb teres', 'lat-iliac pec-cost tri-long', {
     act: 'Shoulder extension from overhead',
@@ -108,7 +129,7 @@ export const EXERCISES = [
     why: 'The dumbbell is hardest with the arms overhead and gets light once it is above your chest. Lats and the lower chest share the stretched part.',
     steps: ['Lie on the bench and hold one dumbbell above your chest with both hands.', 'Keep a small, fixed bend in the elbows.', 'Lower the dumbbell behind your head until you feel a stretch.', 'Bring it back only until it is above your face, where the tension ends.'],
     err: 'bending the elbows more and more, so the triceps takes over.',
-    alias: ['Pullover (Dumbbell)', 'Pullover (Cable)'],
+    alias: ['Pullover (Dumbbell)'],
   }),
 
   /* ---------- rows and upper back ---------- */
@@ -332,21 +353,43 @@ export const EXERCISES = [
     err: 'starting with your normal lateral raise weight. Use about half.',
     alias: ['Lu Raise', 'Lateral Raise - Full Range'],
   }),
-  E('shoulder-press', 'Machine shoulder press', 'shoulder press machine', 'delt-ant', 'delt-mid tri-lat tri-med pec-clav trap-up', {
-    grip: 'Slightly wider than shoulders',
-    act: 'Shoulder flexion and abduction',
-    why: 'The front delt has large leverage in both flexion and abduction. The side delt helps, but a lateral raise suits its growth better.',
-    steps: ['Set the seat so the handles start at chin height or lower.', 'Keep the elbows slightly in front of your body.', 'Press up without arching your lower back.', 'Lower until your hands are next to your chin.'],
+  E('shoulder-press', 'Machine shoulder press', 'shoulder press machine', 'delt-ant delt-mid', 'tri-lat tri-med pec-clav trap-up', {
+    pair: ['shoulder-press-top', 'Upper half'], label: 'Full range', grip: 'Slightly wider than shoulders, elbows out to the sides',
+    act: 'Shoulder abduction in the frontal plane',
+    why: 'With the elbows out to the sides the arm goes up in the frontal plane. The side delt has its largest leverage around shoulder height, the front delt further up, so the full range trains both. In one study the side delt worked as hard on a press machine as when raising weights to the side.',
+    rom: { from: 45, to: 160, peaks: [['delt-mid', 86], ['delt-ant', 120]] },
+    steps: ['Set the seat so the handles start at chin height or lower, with your elbows below your shoulders.', 'Point the elbows out to the sides. A little in front of you is fine.', 'Press up without arching your lower back.', 'Lower until your hands are next to your chin.'],
     err: 'half reps because the weight is too heavy.',
     alias: ['Seated Shoulder Press (Machine)', 'Shoulder Press (Machine Plates)', 'Shoulder Press (Machine)', 'Overhead Press (Smith Machine)', 'Shoulder press'],
+    basis: 'Ackland 2008 (leverage by angle), Reed 2018 (muscle activity)',
   }),
-  E('db-shoulder-press', 'Seated dumbbell shoulder press', 'dumbbells, upright bench', 'delt-ant', 'delt-mid tri-lat tri-med pec-clav trap-up', {
-    grip: 'Dumbbells just outside the shoulders',
-    act: 'Shoulder flexion and abduction',
-    why: 'Same press as on the machine, only you balance the weight yourself and can go deeper at the bottom.',
-    steps: ['Set the bench one notch back from vertical.', 'Start with the dumbbells next to your ears, elbows slightly in front.', 'Press up until the arms are almost straight.', 'Lower to ear height or below.'],
+  E('shoulder-press-top', 'Machine shoulder press, upper half', 'shoulder press machine', 'delt-ant', 'delt-mid tri-lat tri-med pec-clav trap-up', {
+    pair: ['shoulder-press', 'Full range'], label: 'Upper half', grip: 'Slightly wider than shoulders, elbows out to the sides',
+    act: 'Shoulder abduction above shoulder height',
+    why: 'You only work above shoulder height. The leverage of the front delt still grows there and the side delt is past its best angle, so the front delt gets a bigger share. It works shortened though, and no study has compared the growth, so take this as an extra next to a full range press.',
+    rom: { from: 90, to: 160, peaks: [['delt-mid', 86], ['delt-ant', 120]] },
+    steps: ['Lower the seat until the handles start at the top of your head and your upper arms are level with your shoulders.', 'Point the elbows out to the sides.', 'Press up until the arms are almost straight.', 'On the way down stop as soon as your upper arms are level again.'],
+    err: 'loading so much that only the last few centimetres move. That is a triceps lockout.',
+    basis: 'Ackland 2008 (leverage by angle)',
+  }),
+  E('db-shoulder-press', 'Seated dumbbell shoulder press', 'dumbbells, upright bench', 'delt-ant delt-mid', 'tri-lat tri-med pec-clav trap-up', {
+    pair: ['db-shoulder-press-top', 'Upper half'], label: 'Full range', grip: 'Dumbbells just outside the shoulders, elbows out to the sides',
+    act: 'Shoulder abduction in the frontal plane',
+    why: 'Same press as on the machine, only you balance the weight yourself and can go deeper at the bottom. Below shoulder height the side delt gets its share, higher up the front delt leads.',
+    rom: { from: 45, to: 160, peaks: [['delt-mid', 86], ['delt-ant', 120]] },
+    steps: ['Set the bench one notch back from vertical.', 'Start with the dumbbells next to your ears or lower, elbows below your shoulders and out to the sides.', 'Press up until the arms are almost straight.', 'Lower to ear height or below.'],
     err: 'sliding down the bench and turning it into an incline press.',
     alias: ['Shoulder Press (Dumbbell)', 'Overhead Press (Dumbbell)', 'Seated Overhead Press (Dumbbell)'],
+    basis: 'Ackland 2008 (leverage by angle)',
+  }),
+  E('db-shoulder-press-top', 'Seated dumbbell shoulder press, upper half', 'dumbbells, upright bench', 'delt-ant', 'delt-mid tri-lat tri-med pec-clav trap-up', {
+    pair: ['db-shoulder-press', 'Full range'], label: 'Upper half', grip: 'Dumbbells just outside the shoulders, elbows out to the sides',
+    act: 'Shoulder abduction above shoulder height',
+    why: 'You never go below shoulder height, so the part where the side delt does the most is left out and the front delt gets a bigger share. No study has compared the growth, so take it as an extra next to a full range press.',
+    rom: { from: 90, to: 160, peaks: [['delt-mid', 86], ['delt-ant', 120]] },
+    steps: ['Set the bench one notch back from vertical.', 'Start with your upper arms level with your shoulders and the dumbbells at the top of your head.', 'Press up until the arms are almost straight.', 'On the way down stop as soon as your upper arms are level again.'],
+    err: 'sinking lower with every rep. It slowly becomes the full range press and you cannot compare your sets.',
+    basis: 'Ackland 2008 (leverage by angle)',
   }),
   E('ohp', 'Overhead press', 'barbell', 'delt-ant', 'delt-mid tri-lat tri-med pec-clav trap-up abs', {
     grip: 'Just outside the shoulders, overhand',
@@ -364,12 +407,24 @@ export const EXERCISES = [
     err: 'spinning the hands first and pressing after. It is one movement.',
     alias: ['Arnold Press (Dumbbell)'],
   }),
-  E('front-raise', 'Front raise', 'cable or dumbbells', 'delt-ant', 'pec-clav', {
-    act: 'Shoulder flexion',
-    why: 'Isolates the front delt. If you press a lot, you probably do not need it.',
-    steps: ['Set the pulley low behind you, or take dumbbells.', 'Raise an almost straight arm in front of you.', 'Stop at shoulder height.', 'Lower slowly.'],
+  E('front-raise', 'Front raise, lower half', 'cable or dumbbells', 'pec-clav', 'delt-ant', {
+    was: 'Front raise', pair: ['front-raise-top', 'Upper half'], label: 'Lower half',
+    act: 'Shoulder flexion up to shoulder height',
+    why: 'Up to about 80° this is mostly an upper chest exercise. The clavicular fibres have their largest leverage at 71°, the front delt at 120°. The front delt still helps, from 90° up it takes over.',
+    rom: { from: 10, to: 85, peaks: [['pec-clav', 71], ['delt-ant', 120]], hard: [65, 85], note: 'Hardest part with dumbbells. A low pulley behind you loads the start more.' },
+    steps: ['Set the pulley low behind you, or take dumbbells.', 'Raise an almost straight arm in front of you.', 'Stop just below shoulder height.', 'Lower slowly, all the way to your thigh.'],
     err: 'leaning back.',
     alias: ['Front Raise (Dumbbell)', 'Front Raise (Cable)', 'Front Raise (Barbell)', 'Front Raise (Band)', 'Plate Front Raise'],
+    basis: 'Ackland 2008 (leverage by angle)',
+  }),
+  E('front-raise-top', 'Front raise, upper half', 'cable, cuff', 'delt-ant', 'pec-clav', {
+    pair: ['front-raise', 'Lower half'], label: 'Upper half', grip: 'Cuff above the elbow, no hand grip',
+    act: 'Shoulder flexion above shoulder height',
+    why: 'From 90° up the upper chest is past its best angle and the leverage of the front delt still grows. The cuff sits just above the elbow, so triceps, wrist and grip drop out. If you press a lot, you probably do not need it.',
+    rom: { from: 90, to: 150, peaks: [['pec-clav', 71], ['delt-ant', 120]], hard: [90, 120], note: 'With the pulley right under your elbow the cable meets a level arm at a right angle, and at the top about 70 % of the load is left. Stand further back and the hardest part moves towards the top.' },
+    steps: ['Set the pulley at waist height and face the machine.', 'Tighten the cuff on the upper arm just above the elbow. It must not slide and your hand must not tingle.', 'Step in close, until your elbow is right above the pulley. Upper arm level, elbow bent, the cable straight down.', 'Raise the elbow until it is well above your head and keep your ribs down so the lower back does not arch.', 'Lower slowly, only back to shoulder height.'],
+    err: 'dropping below shoulder height to rest. That part belongs to the upper chest.',
+    basis: 'Ackland 2008 (leverage by angle)',
   }),
   E('cable-rear-delt', 'Cable rear delt fly', 'cable, no handle or cuff', 'delt-post', 'trap-mid rhomb', {
     niche: 1, act: 'Horizontal abduction of the shoulder',
@@ -868,12 +923,21 @@ export const EXERCISES = [
 
   /* ---------- quads ---------- */
   E('leg-extension', 'Leg extension, leaned back', 'machine', 'rec-fem vasti', '', {
-    act: 'Knee extension',
-    why: 'Rectus femoris crosses the hip too. Leaning back stretches it, and over ten weeks it grew more at 40° of hip flexion than at 90°. The vasti did not care about the angle.',
+    pair: ['leg-extension-forward', 'Leaned forward'], label: 'Leaned back',
+    act: 'Knee extension with a straighter hip',
+    why: 'Rectus femoris crosses the hip too. Leaning back stretches it, and over ten weeks it grew more at 40° of hip flexion than at 90°. Vastus lateralis did not care about the angle.',
     steps: ['Lean the backrest as far back as it goes. If it does not move, slide forward on the seat.', 'Line up the machine axis with your knee.', 'Let the knee bend as far as possible at the bottom.', 'Hold the handles so your hips stay down.'],
-    err: 'leaning forward. Rectus femoris gets shorter.',
+    err: 'leaning forward as you get tired. Rectus femoris gets shorter, log that as the other version.',
     alias: ['Leg Extension (Machine)', 'Single Leg Extensions', 'Leg Extension'],
     basis: 'Larsen 2025 (measured growth)',
+  }),
+  E('leg-extension-forward', 'Leg extension, leaned forward', 'machine', 'vasti', 'rec-fem', {
+    pair: ['leg-extension', 'Leaned back'], label: 'Leaned forward',
+    act: 'Knee extension with a bent hip',
+    why: 'Leaning forward bends the hip more, so rectus femoris is short and can pull less. The three vasti only cross the knee and do more of the work. They did not grow more in the study, vastus lateralis grew the same at both angles. Use it when rectus femoris is tired or you want to aim at the vasti.',
+    steps: ['Set the backrest upright and line up the machine axis with your knee.', 'Lean your torso forward with a flat back and hold the front of the seat.', 'Straighten the knees and pause for a moment at the top.', 'Lower slowly until the knees are fully bent and keep the lean the same.'],
+    err: 'rocking back and forth. The angle at your hip should not change during the set.',
+    basis: 'Larsen 2025 (measured growth at 40 and 90°), anatomy for the rest',
   }),
   E('hack-squat', 'Hack squat', 'machine', 'vasti', 'glute-max add-mag rec-fem', {
     act: 'Knee and hip extension',
@@ -1116,16 +1180,26 @@ export const EXERCISES = [
     err: 'pulling with your arms.',
     alias: ['Cable Pull Through'],
   }),
-  E('hip-abduction', 'Machine hip abduction', 'machine', 'glute-med', 'glute-max', {
-    act: 'Hip abduction',
-    why: 'Gluteus medius and minimus move the leg out to the side.',
-    steps: ['Sit with your pelvis all the way back.', 'Start with the knees together.', 'Push the knees apart.', 'Return slowly without resting the weight.'],
+  E('hip-abduction', 'Machine hip abduction, upright', 'machine', 'glute-med', 'glute-max', {
+    was: 'Machine hip abduction', pair: ['hip-abduction-forward', 'Leaned forward'], label: 'Upright',
+    act: 'Hip abduction, torso upright',
+    why: 'Gluteus medius and minimus move the leg out to the side, the upper part of gluteus maximus helps. Do not lean back: the straighter the hip, the more tensor fasciae latae at the front takes over from the glutes.',
+    steps: ['Sit upright with your pelvis all the way back.', 'Start with the knees together.', 'Push the knees apart.', 'Return slowly without resting the weight.'],
     err: 'rocking and using momentum.',
     alias: ['Hip Abduction (Machine)', 'Lateral Band Walks'],
+    basis: 'Fujisawa 2014 and Farias 2026 (muscle activity)',
+  }),
+  E('hip-abduction-forward', 'Machine hip abduction, leaned forward', 'machine', 'glute-max', 'glute-med', {
+    pair: ['hip-abduction', 'Upright'], label: 'Leaned forward', grip: 'Hold the frame in front of you',
+    act: 'Hip abduction with a bent hip',
+    why: 'The more the hip is bent, the more the upper part of gluteus maximus pushes the knees apart. From a straight hip to 80° its activity about tripled. Gluteus medius and tensor fasciae latae were less active with the torso leaned forward than upright.',
+    steps: ['Sit on the front half of the seat.', 'Lean your torso forward about 45° from the hips with a flat back and hold the frame.', 'Start with the knees together and push them apart.', 'Return slowly and keep the lean the same.'],
+    err: 'rounding the back instead of bending at the hips.',
+    basis: 'Fujisawa 2014 and Farias 2026 (muscle activity)',
   }),
   E('cable-abduction', 'Cable hip abduction', 'low cable, ankle cuff', 'glute-med', 'glute-max', {
     act: 'Hip abduction, one leg',
-    why: 'The hip stays straight, so gluteus medius works closer to the way it does when you stand and walk.',
+    why: 'The hip stays straight, so gluteus medius works closer to the way it does when you stand and walk. Tensor fasciae latae helps more than when you sit, gluteus maximus less.',
     steps: ['Put the cuff on the ankle further from the machine.', 'Hold on and stand tall.', 'Move the leg out to the side.', 'Return it slowly, slightly across your body.'],
     err: 'leaning your torso to the other side.',
     alias: ['Cable Hip Abduction', 'Hip Abduction (Cable)'],
@@ -1322,6 +1396,6 @@ export const EXERCISES = [
 
 // Names from the first version of the library. A repeated Hevy import has to find the same exercises.
 const WAS = { 'lat-pulldown': 'Lat pulldown', 'close-pulldown': 'Close grip pulldown', 'pull-up': 'Pull up', 'chin-up': 'Chin up', 'pullover-machine': 'Pullover', 'chest-row': 'Chest supported row', 'cable-row': 'Seated cable row', 'bb-row': 'Bent over row', 'db-row': 'Dumbbell row', 'shoulder-press': 'Shoulder press', pushdown: 'Triceps pushdown', squat: 'Squat', 'hip-abduction': 'Hip abduction', 'hip-adduction': 'Hip adduction' };
-EXERCISES.forEach((e) => { if (WAS[e.id]) e.was = WAS[e.id]; });
+EXERCISES.forEach((e) => { e.was = [WAS[e.id] ?? [], e.was ?? []].flat(); });
 
 export const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
