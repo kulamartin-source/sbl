@@ -36,9 +36,9 @@ m('shoulder-press-top', (28, 10), AB(sit(.43, -4, arm=TP0), dict(arm=TP1)), spm)
 m('db-shoulder-press-top', (28, 10), AB(sit(.43, -6, arm=TP0), dict(arm=merge(TP1, dict(hand=(-.20, .01, 2.06))))), lambda K, st, u: (upb(K, st, u), dbs(K, st, .068)))
 m('ohp', (28, 10), AB(stand(w=.15, rot=(-4, 0, 0), arm=H(.24, -.135, 1.44, OVER, (-.5, -.7, -1))), dict(rot=(0, 0, 0), arm=H(.24, .01, 1.99, OVER, (-1, -.2, .2)))), lambda K, st, u: K.bar(mid(st), X, plates=((.17, .05),)))
 m('front-raise', (44, 8), AB(stand(arm=F(12, 85, 8, (.4, -1, 0), pron=140)), dict(arm=F(86, 82, 8, (.4, 0, 1), pron=140))), DB)
-FRP = V3(-.34, .34, .10)  # lowest pulley right behind the lifter: the cable meets the level upper arm at a right angle and still pulls at the top
-def frt(u): return stand(armr=arc(90 + 60 * u, 78 - 28 * u, pl=80, inw=.15, pron=60, curl=.4), arml=ONHIP)
-m('front-raise-top', (72, 10), frt, lambda K, st, u: (armcuff(K, st, FRP, side=True), K.tower(FRP, (0, -1, 0), top=1.85)), fit=[(-.34, .4, 1.5)])
+FRP = V3(-.23, -.27, 1.0)  # waist high pulley right under the elbow: the cable meets the level upper arm at a right angle, at the top 70 % of the load is left
+def frt(u): return stand(armr=arc(90 + 60 * u, 105 - 25 * u, pl=84, inw=.25, pron=60, curl=.4), arml=ONHIP)
+m('front-raise-top', (72, 10), frt, lambda K, st, u: (armcuff(K, st, FRP, side=True), K.tower(FRP, (0, 1, 0), top=1.85, back=.2)), fit=[(-.23, -.5, 1.5)])
 # rear delts and cuff
 RD = V3(1.0, -.30, 1.45)
 def cross(K, st, u):

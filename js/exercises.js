@@ -417,12 +417,12 @@ export const EXERCISES = [
     alias: ['Front Raise (Dumbbell)', 'Front Raise (Cable)', 'Front Raise (Barbell)', 'Front Raise (Band)', 'Plate Front Raise'],
     basis: 'Ackland 2008 (leverage by angle)',
   }),
-  E('front-raise-top', 'Front raise, upper half', 'low cable, cuff', 'delt-ant', 'pec-clav', {
+  E('front-raise-top', 'Front raise, upper half', 'cable, cuff', 'delt-ant', 'pec-clav', {
     pair: ['front-raise', 'Lower half'], label: 'Upper half', grip: 'Cuff above the elbow, no hand grip',
     act: 'Shoulder flexion above shoulder height',
     why: 'From 90° up the upper chest is past its best angle and the leverage of the front delt still grows. The cuff sits just above the elbow, so triceps, wrist and grip drop out. If you press a lot, you probably do not need it.',
-    rom: { from: 90, to: 150, peaks: [['pec-clav', 71], ['delt-ant', 120]], hard: [90, 100], note: 'The lowest pulley, close behind you, pulls almost straight down on a level arm. Set higher it pulls back instead of down, and near the top it stops resisting.' },
-    steps: ['Set the pulley to the lowest position and stand right in front of it with your back to the machine.', 'Tighten the cuff on the upper arm just above the elbow. It must not slide and your hand must not tingle.', 'Start with the upper arm level in front of you, elbow relaxed, the cable running down past your hip.', 'Raise the elbow until it is well above your head and keep your ribs down so the lower back does not arch.', 'Lower slowly, only back to shoulder height.'],
+    rom: { from: 90, to: 150, peaks: [['pec-clav', 71], ['delt-ant', 120]], hard: [90, 120], note: 'With the pulley right under your elbow the cable meets a level arm at a right angle, and at the top about 70 % of the load is left. Stand further back and the hardest part moves towards the top.' },
+    steps: ['Set the pulley at waist height and face the machine.', 'Tighten the cuff on the upper arm just above the elbow. It must not slide and your hand must not tingle.', 'Step in close, until your elbow is right above the pulley. Upper arm level, elbow bent, the cable straight down.', 'Raise the elbow until it is well above your head and keep your ribs down so the lower back does not arch.', 'Lower slowly, only back to shoulder height.'],
     err: 'dropping below shoulder height to rest. That part belongs to the upper chest.',
     basis: 'Ackland 2008 (leverage by angle)',
   }),
