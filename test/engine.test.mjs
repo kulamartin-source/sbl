@@ -5,7 +5,7 @@ import { MUSCLES, REGIONS, SOURCES, elbowVerdict, muscleOf } from '../js/muscles
 import { CURLS, ELBOW, index, share, arm, resistance } from '../js/levers.js';
 import { DRAW } from '../js/draw.js';
 import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase } from '../js/hevy.js';
-import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups, autoGoal } from '../js/stats.js';
+import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups, autoGoal, harder } from '../js/stats.js';
 import { trend, columns, romChart } from '../js/charts.js';
 import { MEDIA } from '../js/media.js';
 import { KEYS, BOX, W, H } from '../js/bodymap.js';
@@ -336,4 +336,17 @@ test('automatic goal is one rep more with the same weight', () => {
   assert.equal(autoGoal(l, 80), null); assert.equal(autoGoal([], 0), null); assert.equal(autoGoal([{ kg: null, reps: 12 }], 0).goal, 13);
   const d = { app: 'paka', workouts: [] };
   assert.equal(checkBackup(d).autoGoal, true); assert.equal(checkBackup({ ...d, autoGoal: false }).autoGoal, false); assert.deepEqual(checkBackup({ ...d, plan: { days: 4 } }).plan, { days: 4 });
+});
+test('effort of the left and right side', async () => {
+  assert.equal(harder(3, 1), 1); assert.equal(harder(0, 2), 0); assert.equal(harder(undefined, 2), 2); assert.equal(harder(1, null), 1); assert.equal(harder(undefined, undefined), null);
+  // The harder side is also in rir, so the estimate and older versions of the app read the set like any other.
+  assert.equal(e1rm({ kg: 20, reps: 7, rl: 3, rr: 1, rir: 1 }), e1rm({ kg: 20, reps: 7, rir: 1 }));
+  globalThis.document ??= { documentElement: { style: { setProperty() {} } }, addEventListener() {}, baseURI: 'http://x/' };
+  const { effort } = await import('../js/ui.js');
+  assert.equal(effort({ rir: 2 }), 'RIR 2'); assert.equal(effort({}), ''); assert.equal(effort({ rl: 3, rr: 0, rir: 0 }), 'RIR 3 left, 0 right'); assert.equal(effort({ rr: 1, rir: 1 }), 'RIR 1 right');
+  S.effort = 'rpe';
+  assert.equal(effort({ rl: 3, rr: 0.5, rir: 0.5 }), 'RPE 7 left, 9.5 right'); assert.equal(effort({ rir: 2 }), 'RPE 8');
+  S.effort = 'rir';
+  const d = { app: 'paka', workouts: [] };
+  assert.deepEqual(checkBackup(d).sides, {}); assert.deepEqual(checkBackup({ ...d, sides: { 'db-row': true } }).sides, { 'db-row': true });
 });
