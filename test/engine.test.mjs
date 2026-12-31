@@ -5,7 +5,7 @@ import { MUSCLES, REGIONS, SOURCES, elbowVerdict, muscleOf } from '../js/muscles
 import { CURLS, ELBOW, index, share, arm, resistance } from '../js/levers.js';
 import { DRAW } from '../js/draw.js';
 import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase, resolve, hevyNames, moveSets, similar } from '../js/hevy.js';
-import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups, autoGoal } from '../js/stats.js';
+import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups, autoGoal, harder } from '../js/stats.js';
 import { trend, columns, romChart } from '../js/charts.js';
 import { MEDIA } from '../js/media.js';
 import { KEYS, BOX, W, H } from '../js/bodymap.js';
@@ -138,7 +138,7 @@ test('Hevy CSV', () => {
 // Made-up workouts: the same name in two spellings, one that is in the library and one that is not.
 const LOG = (...rows) => '"title","start_time","end_time","exercise_title","set_type","weight_kg","reps"\n' + rows.map(([d, ex, kg, title = 'Pull']) => `"${title}","${d} Mar 2026, 10:00","${d} Mar 2026, 11:00","${ex}","normal",${kg},8`).join('\n');
 const ROWS = [[9, 'Lat Pulldown (Cable)', 60], [9, 'zebra curl', 12], [6, 'Lat Pulldown (Cable)', 55], [6, 'Zebra Curl', 11], [3, 'Lat Pulldown (Cable)', 50], [3, 'Face Pull', 20]];
-const app = (p, more = {}) => ({ workouts: p.workouts, custom: p.make, routines: routinesFrom(p.workouts, []), active: null, rests: {}, goals: {}, bars: {}, notes: {}, ...more });
+const app = (p, more = {}) => ({ workouts: p.workouts, custom: p.make, routines: routinesFrom(p.workouts, []), active: null, rests: {}, goals: {}, bars: {}, notes: {}, sides: {}, ...more });
 const namer = (d) => (id) => d.custom.find((c) => c.id === id)?.name ?? EXERCISES.find((e) => e.id === id)?.name ?? 'Unknown exercise';
 const saved = (d, r) => ({ ...d, ...r.kv, workouts: d.workouts.map((w) => r.workouts.find((x) => x.id === w.id) ?? w) });
 
@@ -149,7 +149,7 @@ test('Hevy names: one exercise for both spellings, every name is listed', () => 
   assert.deepEqual(l.map((o) => [o.key, o.hits.length, [...o.ids]]), [['lat pulldown cable', 3, ['h-lat-pulldown-cable']], ['zebra curl', 2, ['h-zebra-curl']], ['face pull', 1, ['face-pull']]]);
 });
 test('a Hevy exercise moves to another one everywhere', () => {
-  const p = plan(parseHevy(LOG(...ROWS)), []), d = app(p, { rests: { 'h-lat-pulldown-cable': 90 }, notes: { 'h-lat-pulldown-cable': 'pin 4', 'close-pulldown': 'mine' }, active: { id: 'w-1', ex: [{ id: 'h-lat-pulldown-cable', sets: [] }] } });
+  const p = plan(parseHevy(LOG(...ROWS)), []), d = app(p, { rests: { 'h-lat-pulldown-cable': 90 }, sides: { 'h-lat-pulldown-cable': true }, notes: { 'h-lat-pulldown-cable': 'pin 4', 'close-pulldown': 'mine' }, active: { id: 'w-1', ex: [{ id: 'h-lat-pulldown-cable', sets: [] }] } });
   const before = JSON.stringify(d), all = new Set(d.workouts.map((w) => w.id)), e = saved(d, moveSets(d, 'lat pulldown cable', 'close-pulldown', all, namer(d)));
   assert.equal(JSON.stringify(d), before, 'the original stays for undo');
   assert.equal(history(e.workouts, 'close-pulldown').length, 3); assert.equal(history(e.workouts, 'h-lat-pulldown-cable').length, 0);
@@ -157,7 +157,7 @@ test('a Hevy exercise moves to another one everywhere', () => {
   assert.deepEqual(e.routines[0].ex.map((x) => x.id), ['close-pulldown', 'h-zebra-curl']);
   assert.equal(e.active.ex[0].id, 'close-pulldown');
   assert.deepEqual(e.custom.map((c) => c.id), ['h-zebra-curl']);
-  assert.deepEqual([e.rests, e.notes], [{ 'close-pulldown': 90 }, { 'close-pulldown': 'mine' }]);
+  assert.deepEqual([e.rests, e.notes, e.sides], [{ 'close-pulldown': 90 }, { 'close-pulldown': 'mine' }, { 'close-pulldown': true }]);
   assert.equal(hevyNames(e.workouts, namer(e))[0].title, 'Lat Pulldown (Cable)', 'it is still found under the Hevy name');
   // The way back makes the exercise from the import again.
   const o = resolve('Lat Pulldown (Cable)', e.custom);
@@ -410,4 +410,17 @@ test('automatic goal is one rep more with the same weight', () => {
   assert.equal(autoGoal(l, 80), null); assert.equal(autoGoal([], 0), null); assert.equal(autoGoal([{ kg: null, reps: 12 }], 0).goal, 13);
   const d = { app: 'paka', workouts: [] };
   assert.equal(checkBackup(d).autoGoal, true); assert.equal(checkBackup({ ...d, autoGoal: false }).autoGoal, false); assert.deepEqual(checkBackup({ ...d, plan: { days: 4 } }).plan, { days: 4 });
+});
+test('effort of the left and right side', async () => {
+  assert.equal(harder(3, 1), 1); assert.equal(harder(0, 2), 0); assert.equal(harder(undefined, 2), 2); assert.equal(harder(1, null), 1); assert.equal(harder(undefined, undefined), null);
+  // The harder side is also in rir, so the estimate and older versions of the app read the set like any other.
+  assert.equal(e1rm({ kg: 20, reps: 7, rl: 3, rr: 1, rir: 1 }), e1rm({ kg: 20, reps: 7, rir: 1 }));
+  globalThis.document ??= { documentElement: { style: { setProperty() {} } }, addEventListener() {}, baseURI: 'http://x/' };
+  const { effort } = await import('../js/ui.js');
+  assert.equal(effort({ rir: 2 }), 'RIR 2'); assert.equal(effort({}), ''); assert.equal(effort({ rl: 3, rr: 0, rir: 0 }), 'RIR 3 left, 0 right'); assert.equal(effort({ rr: 1, rir: 1 }), 'RIR 1 right');
+  S.effort = 'rpe';
+  assert.equal(effort({ rl: 3, rr: 0.5, rir: 0.5 }), 'RPE 7 left, 9.5 right'); assert.equal(effort({ rir: 2 }), 'RPE 8');
+  S.effort = 'rir';
+  const d = { app: 'paka', workouts: [] };
+  assert.deepEqual(checkBackup(d).sides, {}); assert.deepEqual(checkBackup({ ...d, sides: { 'db-row': true } }).sides, { 'db-row': true });
 });

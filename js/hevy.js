@@ -159,7 +159,7 @@ export function moveSets(d, key, to, ids, nameOf) {
   const by = new Map(workouts.map((w) => [w.id, w])), used = new Set([...d.workouts.map((w) => by.get(w.id) ?? w), ...(kv.routines ?? d.routines), kv.active ?? a ?? { ex: [] }].flatMap((w) => w.ex.map((e) => e.id)));
   const gone = new Set([...moved].filter((id) => id.startsWith('h-') && !used.has(id)));
   if (d.custom.some((c) => gone.has(c.id))) kv.custom = d.custom.filter((c) => !gone.has(c.id));
-  for (const k of ['rests', 'goals', 'bars', 'notes']) {
+  for (const k of ['rests', 'goals', 'bars', 'notes', 'sides']) {
     const had = [...moved].filter((id) => id in d[k]);
     if (!had.length) continue;
     kv[k] = { ...d[k] };

@@ -1,8 +1,8 @@
 // Workout: overview, workout in progress, routines, history.
 import { S, save, putWorkouts, delWorkout, getEx, last, unsaved } from './store.js';
 import { esc, num, num1, parseNum, plural, sets as nSets, day, date, clock, duration, uid, ICON, setText, plain as str } from './util.js';
-import { acts, inputs, changes, R, go, ask, toast, dialog, pickExercise, targets, gripLine, chevron, effort, setName, setBars, pills, head, gear, info, EFFORTS, fxHint, fxPlan, fxSelect } from './ui.js';
-import { best, plates, tonnage, allSets, volume, advice, warmups, autoGoal } from './stats.js';
+import { acts, inputs, changes, R, go, ask, toast, dialog, pickExercise, targets, gripLine, chevron, effort, setName, setBars, pills, head, gear, info, pic, EFFORTS, fxHint, fxPlan, fxSelect } from './ui.js';
+import { best, plates, tonnage, allSets, volume, advice, warmups, autoGoal, harder } from './stats.js';
 import { fxAt } from './builder.js';
 import { MUSCLES, REGIONS } from './muscles.js';
 import { setsMap } from './body.js';
@@ -10,7 +10,7 @@ import { toRoutine } from './hevy.js';
 import { thumb } from './anim.js';
 
 let editMode = false, audio = null, lock = null;
-const blank = (warm) => ({ kg: '', reps: '', rir: '', sec: '', ...(warm ? { warm: true } : {}) });
+const blank = (warm) => ({ kg: '', reps: '', rir: '', rl: '', rr: '', sec: '', ...(warm ? { warm: true } : {}) });
 
 /* ---------- home ---------- */
 const routineOf = (w) => S.routines.find((x) => x.id === w.rid) ?? S.routines.find((x) => x.name === w.name);
@@ -48,14 +48,15 @@ const free = async () => {
   toast('Finish the workout in progress first.', ['Open', () => go('#/')]);
   return false;
 };
-const fill = (e) => ({ id: e.id, ...(e.ss ? { ss: true } : {}), ...(e.fx ? { fx: e.fx } : {}), sets: [...Array(e.warm || 0).fill(1), ...Array(e.sets || 1).fill(0)].map(blank) });
+const fill = (e) => ({ id: e.id, ...(e.ss ? { ss: true } : {}), ...(e.fx ? { fx: e.fx } : {}), ...(S.sides[e.id] ? { lr: true } : {}), sets: [...Array(e.warm || 0).fill(1), ...Array(e.sets || 1).fill(0)].map(blank) });
+const sided = (s) => (s.rl ?? '') !== '' || (s.rr ?? '') !== '';
 acts.startEmpty = async () => { if (await free()) begin({ name: date(Date.now(), { weekday: 'long' }) + ' workout' }); };
 acts.startRoutine = async (b) => { const r = S.routines.find((x) => x.id === b.dataset.a); if (r && await free()) begin({ name: r.name, rid: r.id, ex: r.ex.map(fill) }); };
 acts.repeat = async (b) => { const w = S.workouts.find((x) => x.id === b.dataset.a); if (w && await free()) begin({ name: w.name, rid: w.rid, ex: toRoutine(w).ex.map(fill) }); };
 acts.editWorkout = async (b) => {
   const w = S.workouts.find((x) => x.id === b.dataset.a);
   if (!w || !(await free())) return;
-  begin({ ...w, edit: true, ex: w.ex.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, kg: str(s.kg), reps: str(s.reps), rir: str(s.rir), sec: str(s.sec), done: true })) })) });
+  begin({ ...w, edit: true, ex: w.ex.map((e) => ({ ...e, ...(e.sets.some(sided) ? { lr: true } : {}), sets: e.sets.map((s) => ({ ...s, kg: str(s.kg), reps: str(s.reps), rir: str(s.rir), rl: str(s.rl), rr: str(s.rr), sec: str(s.sec), done: true })) })) });
 };
 export async function addToWorkout(id) {
   const l = last(id), n = l ? l.sets.filter((s) => !s.warm).length || 3 : 3;
@@ -100,6 +101,7 @@ const goalLine = (ei) => {
 
 // Machines and bars loaded with plates.
 const LOADED = /barbell|smith|ez bar|trap bar|t bar|landmine|plate loaded|leg press|belt squat/i;
+const EFFORT = new Set(['rir', 'rl', 'rr']);
 const flip = (v) => { const n = parseNum(v); return n === null ? v : str(Math.max(0, 10 - n)); };
 // Exercises done in turns. ss on an exercise links it with the next one.
 function groupOf(i) {
@@ -116,27 +118,29 @@ function exCard(e, ei) {
   let no = 0;
   const working = e.sets.filter((s) => !s.warm), hint = (i) => (e.fx && !e.sets[i].warm ? fxHint(fxAt(e.fx, working.indexOf(e.sets[i]), working.length)) : '');
   const rpe = S.effort === 'rpe', g = groupOf(ei), part = g.length > 1 ? g.indexOf(ei) + 1 : 0;
-  const f = (i, k, label, ph) => `<input class="${e.sets[i].done ? 'done' : ''}" inputmode="${k === 'kg' || k === 'rir' ? 'decimal' : 'numeric'}" autocomplete="off" data-inp="set" data-a="${ei}" data-b="${i}" data-k="${k}" value="${esc(k === 'rir' && rpe ? flip(e.sets[i][k]) : e.sets[i][k])}" placeholder="${esc(ph)}" aria-label="${label}, row ${i + 1}">`;
-  return `<section class="card ex${part ? ' ss' : ''}" id="ex-${ei}">${part ? `<p class="sslab">Superset, ${part} of ${g.length}</p>` : ''}<div class="exhead">${thumb(x)}<div><h2>${esc(x.name)}</h2><p class="small">${esc(targets(x))} ${gripLine(x)}</p></div>${info(x)}</div>
+  // One field for the effort, or one for each side.
+  const unit = rpe ? 'RPE' : 'RIR', says = rpe ? 'Effort, RPE' : 'Reps in reserve', rates = e.lr ? [['rl', unit + ' L', says + ', left side'], ['rr', unit + ' R', says + ', right side']] : [['rir', unit, says]];
+  const f = (i, k, label, ph) => `<input class="${e.sets[i].done ? 'done' : ''}" inputmode="${k === 'reps' || k === 'sec' ? 'numeric' : 'decimal'}" autocomplete="off" data-inp="set" data-a="${ei}" data-b="${i}" data-k="${k}" value="${esc(rpe && EFFORT.has(k) ? flip(e.sets[i][k]) : e.sets[i][k])}" placeholder="${esc(ph)}" aria-label="${label}, row ${i + 1}">`;
+  return `<section class="card ex${part ? ' ss' : ''}" id="ex-${ei}">${part ? `<p class="sslab">Superset, ${part} of ${g.length}</p>` : ''}<div class="exhead">${pic(x)}<div><h2>${esc(x.name)}</h2><p class="small">${esc(targets(x))} ${gripLine(x)}</p></div>${info(x)}</div>
 ${note ? `<p class="mynote">${esc(note)}</p>` : ''}${e.fx && working.length ? `<p class="fx">Plan: ${fxPlan(working.map((s, i) => fxAt(e.fx, i, working.length)))}</p>` : ''}${time ? '' : goalLine(ei)}
 ${editMode ? `<div class="tools"><button data-act="exUp" data-a="${ei}" aria-label="Move up"${ei ? '' : ' disabled'}>${ICON.up}</button><button data-act="exDown" data-a="${ei}" aria-label="Move down"${ei < S.active.ex.length - 1 ? '' : ' disabled'}>${ICON.down}</button><button data-act="exSwap" data-a="${ei}">Replace</button><button class="danger" data-act="exDel" data-a="${ei}">Remove</button></div>${ei < S.active.ex.length - 1 ? `<div class="tools"><button data-act="exLink" data-a="${ei}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}` : ''}
-<div class="log"><span class="h"><span class="sr">Set</span></span><span class="h l">Previous</span><span class="h">kg</span><span class="h">${time ? 's' : 'Reps'}</span><span class="h">${rpe ? 'RPE' : 'RIR'}</span><span class="h"><span class="sr">Done</span></span>
-${e.sets.map((s, i) => { const g = ghost(e, i, prev); if (!s.warm) no++; return `<button class="no${s.warm || s.t ? ' warm' : ''}" data-act="setKind" data-a="${ei}" data-b="${i}" aria-label="${setName(s, no)}, change type">${s.warm ? 'W' : s.t ? s.t.toUpperCase() : no}</button><span class="prev">${g.p ? setText(g.p) : '–'}</span>${f(i, 'kg', 'Weight in kg', g.kg)}${time ? f(i, 'sec', 'Time in seconds', g.sec) : f(i, 'reps', 'Reps', g.reps)}${f(i, 'rir', rpe ? 'Effort, RPE' : 'Reps in reserve', hint(i))}<button class="tick" data-act="tick" data-a="${ei}" data-b="${i}" aria-pressed="${!!s.done}" aria-label="Set done">${ICON.check}</button>`; }).join('')}</div>
-<div class="row setrow"><button data-act="setAdd" data-a="${ei}">Add set</button><button data-act="setDel" data-a="${ei}" aria-label="Remove the last set"${e.sets.length > 1 ? '' : ' disabled'}>Remove</button>${LOADED.test(x.eq) ? `<button data-act="plates" data-a="${ei}">Plates</button>` : ''}<button data-act="restEx" data-a="${ei}" aria-label="Rest after a set ${clock(restOf(e.id))}, change">Rest ${clock(restOf(e.id))}</button></div></section>`;
+<div class="log${e.lr ? ' lr' : ''}"><span class="h"><span class="sr">Set</span></span><span class="h l">Previous</span><span class="h">kg</span><span class="h">${time ? 's' : 'Reps'}</span>${rates.map(([, n]) => `<span class="h">${n}</span>`).join('')}<span class="h"><span class="sr">Done</span></span>
+${e.sets.map((s, i) => { const g = ghost(e, i, prev); if (!s.warm) no++; return `<button class="no${s.warm || s.t ? ' warm' : ''}" data-act="setKind" data-a="${ei}" data-b="${i}" aria-label="${setName(s, no)}, change type">${s.warm ? 'W' : s.t ? s.t.toUpperCase() : no}</button><span class="prev">${g.p ? setText(g.p) : '–'}</span>${f(i, 'kg', 'Weight in kg', g.kg)}${time ? f(i, 'sec', 'Time in seconds', g.sec) : f(i, 'reps', 'Reps', g.reps)}${rates.map(([k, , label]) => f(i, k, label, hint(i))).join('')}<button class="tick" data-act="tick" data-a="${ei}" data-b="${i}" aria-pressed="${!!s.done}" aria-label="Set done">${ICON.check}</button>`; }).join('')}</div>
+<div class="row setrow"><button data-act="setAdd" data-a="${ei}">Add set</button><button data-act="setDel" data-a="${ei}" aria-label="Remove the last set"${e.sets.length > 1 ? '' : ' disabled'}>Remove</button>${LOADED.test(x.eq) ? `<button data-act="plates" data-a="${ei}">Plates</button>` : ''}<button data-act="sides" data-a="${ei}" aria-pressed="${!!e.lr}" aria-label="${unit} for the left and right side">${unit} L/R</button><button data-act="restEx" data-a="${ei}" aria-label="Rest after a set ${clock(restOf(e.id))}, change">Rest ${clock(restOf(e.id))}</button></div></section>`;
 }
 function workout() {
   const a = S.active, [d, n] = counts();
   return `<header class="top sticky"><div><label><span class="sr">Workout name</span><input class="wname" data-inp="wname" value="${esc(a.name)}" autocomplete="off"></label><p class="sub" id="doneText">${doneText()}</p></div><button class="primary" data-act="finish">${a.edit ? 'Save' : 'Finish'}</button><i class="prog" style="--p:${n ? d / n : 0}"></i></header>
 ${a.ex.map(exCard).join('')}
 <button class="${a.ex.length ? 'second' : 'primary'}" data-act="exAdd">Add exercise</button>
-${a.ex.length ? `<button class="second" data-act="editMode" aria-pressed="${editMode}">${editMode ? 'Done editing' : 'Reorder or replace exercises'}</button><p class="small" style="padding:0 4px">Tap a set number to mark a warm-up, a drop set or a set to failure. Empty weight and reps are filled from last time when you tick the set, ${S.effort === 'rpe' ? 'RPE' : 'RIR'} stays empty.</p>` : ''}
+${a.ex.length ? `<button class="second" data-act="editMode" aria-pressed="${editMode}">${editMode ? 'Done editing' : 'Reorder or replace exercises'}</button><p class="small" style="padding:0 4px">Tap a set number to mark a warm-up, a drop set or a set to failure. Empty weight and reps are filled from last time when you tick the set, ${S.effort.toUpperCase()} stays empty. ${S.effort.toUpperCase()} L/R rates each side on its own.</p>` : ''}
 ${a.ex.length ? `<label class="card" style="gap:4px;font-weight:600">Workout note<textarea rows="2" data-inp="wnote" maxlength="1000" placeholder="How it went, what to change">${esc(a.note ?? '')}</textarea></label>` : ''}
 <button class="danger" data-act="discard">${a.edit ? 'Discard changes' : 'Discard workout'}</button>`;
 }
 const upd = () => { const l = S.active.ex.at(-1); if (l) delete l.ss; save('active'); R.render(); };
 inputs.wnote = (i) => { S.active.note = i.value; save('active'); };
 inputs.wname = (i) => { S.active.name = i.value; save('active'); };
-inputs.set = (i) => { S.active.ex[+i.dataset.a].sets[+i.dataset.b][i.dataset.k] = i.dataset.k === 'rir' && S.effort === 'rpe' ? flip(i.value) : i.value; i.classList.remove('bad'); save('active'); const g = i.dataset.k === 'kg' && document.getElementById('goal-' + i.dataset.a); if (g) g.outerHTML = goalLine(+i.dataset.a); };
+inputs.set = (i) => { const s = S.active.ex[+i.dataset.a].sets[+i.dataset.b], k = i.dataset.k; s[k] = EFFORT.has(k) && S.effort === 'rpe' ? flip(i.value) : i.value; if (k === 'rir') s.rl = s.rr = ''; i.classList.remove('bad'); save('active'); const g = k === 'kg' && document.getElementById('goal-' + i.dataset.a); if (g) g.outerHTML = goalLine(+i.dataset.a); };
 const KINDS = [['', 'Working set', 'Counts in volume and records'], ['w', 'Warm-up', 'Does not count anywhere'], ['d', 'Drop set', 'Lighter, right after the set before'], ['f', 'To failure', 'No rep left, counts like a working set']];
 acts.setKind = async (b) => {
   const e = S.active.ex[+b.dataset.a], i = +b.dataset.b, s = e.sets[i], cur = s.warm ? 'w' : s.t ?? '';
@@ -146,7 +150,19 @@ acts.setKind = async (b) => {
   if (r[0] !== 'k') return;
   delete s.warm; delete s.t;
   if (r === 'kw') s.warm = true; else if (r[1]) s.t = r[1];
-  if (r === 'kf' && s.rir === '') s.rir = '0';
+  if (r === 'kf' && !(e.lr ? sided(s) : s.rir)) { s.rir = '0'; if (e.lr) s.rl = s.rr = '0'; }
+  upd();
+};
+// Effort of the left and right side. Remembered for the exercise, except while an old workout is being edited.
+// Switched on, both sides start from the shared number. Switched off, the harder one stays and the sides wait in the set in case it was a slip.
+function rateSides(e, on) {
+  if (on) e.lr = true; else delete e.lr;
+  for (const s of e.sets) if (!on) s.rir = str(harder(parseNum(s.rl), parseNum(s.rr))); else if (!sided(s)) s.rl = s.rr = s.rir;
+}
+acts.sides = (b) => {
+  const e = S.active.ex[+b.dataset.a];
+  rateSides(e, !e.lr);
+  if (!S.active.edit) { if (e.lr) S.sides[e.id] = true; else delete S.sides[e.id]; save('sides'); }
   upd();
 };
 acts.exLink = (b) => { const e = S.active.ex[+b.dataset.a]; if (e.ss) delete e.ss; else e.ss = true; upd(); };
@@ -197,7 +213,7 @@ const move = (i, d) => { const l = S.active.ex; [l[i - 1], l[i], l[i + d]].forEa
 acts.exUp = (b) => move(+b.dataset.a, -1);
 acts.exDown = (b) => move(+b.dataset.a, 1);
 acts.exDel = async (b) => { const i = +b.dataset.a, e = S.active.ex[i]; if (e.sets.some((s) => s.done) && !(await ask('Remove exercise?', 'Its ticked sets will be lost.', 'Remove exercise', true))) return; if (S.active.ex[i - 1] && !e.ss) delete S.active.ex[i - 1].ss; S.active.ex.splice(i, 1); upd(); };
-acts.exSwap = async (b) => { const id = await pickExercise('Replace exercise'); if (!id) return; const e = S.active.ex[+b.dataset.a]; e.id = id; delete e.note; upd(); };
+acts.exSwap = async (b) => { const id = await pickExercise('Replace exercise'); if (!id) return; const e = S.active.ex[+b.dataset.a]; e.id = id; delete e.note; const on = !!S.sides[id] || (!!e.lr && e.sets.some(sided)); if (on !== !!e.lr) rateSides(e, on); upd(); };
 acts.exAdd = async () => { const id = await pickExercise(); if (!id) return; const l = last(id); S.active.ex.push(fill({ id, sets: l ? l.sets.filter((s) => !s.warm).length || 3 : 3 })); upd(); window.scrollTo({ top: document.body.scrollHeight }); };
 acts.editMode = () => { editMode = !editMode; R.render(); };
 acts.discard = async () => {
@@ -213,8 +229,8 @@ acts.tick = (b) => {
   const g = ghost(e, i, prevOf(e)), was = { ...s };
   if (s.kg === '') s.kg = g.kg;
   if (s[key] === '') s[key] = g[key];
-  for (const k of ['kg', key, 'rir']) {
-    if ((k === key && !parseNum(s[k])) || (s[k] !== '' && parseNum(s[k]) === null)) { Object.assign(s, was); bad(b, k); toast(k === key ? (key === 'sec' ? 'Fill in the time in seconds.' : 'Fill in the reps.') : 'This has to be a number.'); return; }
+  for (const k of ['kg', key, ...(e.lr ? ['rl', 'rr'] : ['rir'])]) {
+    if ((k === key && !parseNum(s[k])) || ((s[k] ?? '') !== '' && parseNum(s[k]) === null)) { Object.assign(s, was); bad(b, k); toast(k === key ? (key === 'sec' ? 'Fill in the time in seconds.' : 'Fill in the reps.') : 'This has to be a number.'); return; }
   }
   s.done = true;
   // In a superset the rest starts after the last exercise of the round.
@@ -229,16 +245,17 @@ acts.tick = (b) => {
 
 // Says right away when a set beats everything before it.
 function praise(e, s) {
-  const p = pack(s), now = best([p]), before = [...S.workouts.filter((w) => w.id !== S.active.id).flatMap((w) => w.ex), ...S.active.ex.map((x) => ({ id: x.id, sets: x.sets.filter((q) => q.done && q !== s).map(pack) }))].filter((x) => x.id === e.id).flatMap((x) => x.sets).filter((q) => !q.warm);
+  const p = pack(s, e.lr), now = best([p]), before = [...S.workouts.filter((w) => w.id !== S.active.id).flatMap((w) => w.ex), ...S.active.ex.map((x) => ({ id: x.id, sets: x.sets.filter((q) => q.done && q !== s).map((q) => pack(q, x.lr)) }))].filter((x) => x.id === e.id).flatMap((x) => x.sets).filter((q) => !q.warm);
   if (p.warm || !before.length) return;
   const old = best(before), top = Math.max(0, ...before.map((q) => q.kg || 0));
   if (now && old && now.v > old.v + 0.05) toast(`New record: estimated 1RM ${num1(now.v)} kg, before ${num1(old.v)} kg.`, null, 5000);
   else if (p.kg && top && p.kg > top) toast(`New record: heaviest weight ${num(p.kg)} kg, before ${num(top)} kg.`, null, 5000);
   else if (goalOf(e.id) === 'auto' && p.reps) { const g = autoGoal(before, p.kg || 0); if (g && p.reps >= g.goal) toast(`Goal reached: ${plural(p.reps, 'rep')}${p.kg ? ` with ${num(p.kg)} kg` : ''}, before ${num(g.best)}.`, null, 5000); }
 }
-const pack = (s) => {
+const pack = (s, lr) => {
   const o = {};
-  for (const k of ['kg', 'reps', 'rir', 'sec']) { const v = parseNum(s[k]); if (v !== null && !(k === 'kg' && v === 0) && !(k === 'sec' && v === 0)) o[k] = v; }
+  for (const k of ['kg', 'reps', ...(lr ? ['rl', 'rr'] : ['rir']), 'sec']) { const v = parseNum(s[k]); if (v !== null && !(k === 'kg' && v === 0) && !(k === 'sec' && v === 0)) o[k] = v; }
+  if (lr) { const h = harder(o.rl, o.rr); if (h !== null) o.rir = h; }
   if (s.km) o.km = s.km;
   if (s.warm) o.warm = true;
   else if (s.t) o.t = s.t;
@@ -249,7 +266,7 @@ acts.finish = async () => {
   if (!d) { toast('Tick at least one set first.'); return; }
   if (d < n && !(await ask(a.edit ? 'Save workout?' : 'Finish workout?', `${plural(n - d, 'unticked set')} will not be saved.`, a.edit ? 'Save' : 'Finish'))) return;
   const now = Date.now(), end = a.edit ? a.end : now - (a.tick ?? now) > 3600000 ? a.tick : now;
-  const w = { id: a.id, name: a.name.trim() || 'Workout', start: a.start, end, ...(a.rid ? { rid: a.rid } : {}), ...(a.src ? { src: a.src } : {}), ...(a.note?.trim() ? { note: a.note.trim() } : {}), ex: a.ex.map((e) => ({ id: e.id, ...(e.hevy ? { hevy: e.hevy } : {}), ...(e.ss ? { ss: true } : {}), ...(e.note ? { note: e.note } : {}), sets: e.sets.filter((s) => s.done).map(pack) })).filter((e) => e.sets.length) };
+  const w = { id: a.id, name: a.name.trim() || 'Workout', start: a.start, end, ...(a.rid ? { rid: a.rid } : {}), ...(a.src ? { src: a.src } : {}), ...(a.note?.trim() ? { note: a.note.trim() } : {}), ex: a.ex.map((e) => ({ id: e.id, ...(e.hevy ? { hevy: e.hevy } : {}), ...(e.ss ? { ss: true } : {}), ...(e.note ? { note: e.note } : {}), sets: e.sets.filter((s) => s.done).map((s) => pack(s, e.lr)) })).filter((e) => e.sets.length) };
   await putWorkouts([w]);
   S.active = null; stopRest(); await save('active');
   go('#/t/' + w.id);
@@ -265,7 +282,7 @@ export function detail(id) {
 ${w.ex.map((e, i) => {
     const x = getEx(e.id), b = best(e.sets), old = best(before.flatMap((q) => q.ex.filter((y) => y.id === e.id).flatMap((y) => y.sets)));
     let no = 0;
-    return `<section class="card${e.ss || w.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !w.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead" style="align-items:center">${thumb(x)}<div><h2>${esc(x.name)}</h2></div>${info(x)}</div>${b && old && b.v > old.v + 0.05 ? `<p class="pr">Best estimated 1RM so far: ${num1(b.v)} kg, before ${num1(old.v)} kg</p>` : ''}${e.note ? `<p class="soft">${esc(e.note)}</p>` : ''}<table class="hist">${e.sets.map((s) => { if (!s.warm) no++; return `<tr><td>${setName(s, no)}</td><td>${effort(s)}</td><td>${setText(s)}</td></tr>`; }).join('')}</table></section>`;
+    return `<section class="card${e.ss || w.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !w.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead" style="align-items:center">${pic(x)}<div><h2>${esc(x.name)}</h2></div>${info(x)}</div>${b && old && b.v > old.v + 0.05 ? `<p class="pr">Best estimated 1RM so far: ${num1(b.v)} kg, before ${num1(old.v)} kg</p>` : ''}${e.note ? `<p class="soft">${esc(e.note)}</p>` : ''}<table class="hist">${e.sets.map((s) => { if (!s.warm) no++; return `<tr><td>${setName(s, no)}</td><td>${effort(s)}</td><td>${setText(s)}</td></tr>`; }).join('')}</table></section>`;
   }).join('')}
 ${n ? `<section class="card"><h2>Muscles worked</h2>${setsMap(volume([w], w.start, w.start + 1, getEx), [3, 6])}<p class="small">Sets in this workout, a set where the muscle only helps counts as half.</p></section>` : ''}
 <button class="primary" data-act="repeat" data-a="${esc(w.id)}">Repeat workout</button>
@@ -289,7 +306,7 @@ export function routine(id) {
   const r = S.routines.find((x) => x.id === id);
   if (!r) return head('Routine not found', { back: '#/' });
   return `${head(`<label><span class="sr">Routine name</span><input class="wname" data-inp="rname" data-r="${esc(id)}" value="${esc(r.name)}" autocomplete="off"></label>`, { back: '#/', name: esc(r.name), sub: '<p class="sub">Changes save themselves.</p>' })}
-${r.ex.map((e, i) => `<section class="card${e.ss || r.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !r.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead">${thumb(getEx(e.id))}<div><h2>${esc(getEx(e.id).name)}</h2><p class="small">${esc(targets(getEx(e.id)))} ${gripLine(getEx(e.id))}</p></div>${info(getEx(e.id))}</div><p class="goal"><button class="link" data-act="rFx" data-r="${esc(id)}" data-a="${i}">${e.fx ? fxPlan(Array.from({ length: e.sets }, (_, k) => fxAt(e.fx, k, e.sets))) : 'Plan effort'}</button>${getEx(e.id).kind === 'time' ? '' : `<button class="link" data-act="goal" data-id="${esc(e.id)}">${goalText(e.id)}</button>`}</p><div class="tools"><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="-1" aria-label="Remove set"${e.sets > 1 ? '' : ' disabled'}>−</button><span style="align-self:center;min-width:56px;text-align:center;font-weight:650">${nSets(e.sets)}</span><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="1" aria-label="Add set">+</button><button data-act="rMove" data-r="${esc(id)}" data-a="${i}" aria-label="Move up"${i ? '' : ' disabled'}>${ICON.up}</button><button class="danger" data-act="rDel" data-r="${esc(id)}" data-a="${i}">Remove</button></div>${i < r.ex.length - 1 ? `<div class="tools"><button data-act="rLink" data-r="${esc(id)}" data-a="${i}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}</section>`).join('')}
+${r.ex.map((e, i) => `<section class="card${e.ss || r.ex[i - 1]?.ss ? ' ss' : ''}">${e.ss && !r.ex[i - 1]?.ss ? '<p class="sslab">Superset</p>' : ''}<div class="exhead">${pic(getEx(e.id))}<div><h2>${esc(getEx(e.id).name)}</h2><p class="small">${esc(targets(getEx(e.id)))} ${gripLine(getEx(e.id))}</p></div>${info(getEx(e.id))}</div><p class="goal"><button class="link" data-act="rFx" data-r="${esc(id)}" data-a="${i}">${e.fx ? fxPlan(Array.from({ length: e.sets }, (_, k) => fxAt(e.fx, k, e.sets))) : 'Plan effort'}</button>${getEx(e.id).kind === 'time' ? '' : `<button class="link" data-act="goal" data-id="${esc(e.id)}">${goalText(e.id)}</button>`}</p><div class="tools"><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="-1" aria-label="Remove set"${e.sets > 1 ? '' : ' disabled'}>−</button><span style="align-self:center;min-width:56px;text-align:center;font-weight:650">${nSets(e.sets)}</span><button data-act="rSets" data-r="${esc(id)}" data-a="${i}" data-b="1" aria-label="Add set">+</button><button data-act="rMove" data-r="${esc(id)}" data-a="${i}" aria-label="Move up"${i ? '' : ' disabled'}>${ICON.up}</button><button class="danger" data-act="rDel" data-r="${esc(id)}" data-a="${i}">Remove</button></div>${i < r.ex.length - 1 ? `<div class="tools"><button data-act="rLink" data-r="${esc(id)}" data-a="${i}" aria-pressed="${!!e.ss}">${e.ss ? 'Split superset with the next one' : 'Superset with the next one'}</button></div>` : ''}</section>`).join('')}
 <button class="second" data-act="rAdd" data-r="${esc(id)}">Add exercise</button>
 ${r.ex.length ? `<button class="primary" data-act="startRoutine" data-a="${esc(id)}">Start ${esc(r.name)}</button>` : ''}
 ${r.ex.length ? planCard(r) : ''}

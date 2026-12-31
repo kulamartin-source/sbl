@@ -99,6 +99,7 @@ body::after{content:"";position:fixed;inset:auto 0 0;z-index:3;height:calc(var(-
 .cap{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;background:var(--field);color:var(--text);font-size:15px;font-weight:600;text-decoration:none}
 /* Pictures of exercises have a white background. Multiplied with a grey tile they do not glare. */
 .th{flex:none;width:60px;height:60px;border-radius:16px;background:var(--thumbs) 0 0/1200% 1400%,linear-gradient(#F1F1F5,#D3D3DA);background-blend-mode:multiply}
+.pic{flex:none;display:grid;border-radius:16px}
 .th.none{display:grid;place-items:center;background:var(--field);color:var(--dim)}
 .anim{position:relative;margin:0;border-radius:26px;overflow:hidden;background:linear-gradient(#F6F6F9,#D8D8DF);color:#1C1C1E}
 .anim img{display:block;width:100%;height:auto;object-fit:cover;object-position:50% 0;mix-blend-mode:multiply}
@@ -113,6 +114,7 @@ body::after{content:"";position:fixed;inset:auto 0 0;z-index:3;height:calc(var(-
 .anim figcaption small{flex-basis:100%;font-size:13px}
 .mynote{margin:0 2px;padding:10px 14px;background:rgba(100,210,255,.13);color:#D3F2FF;border-radius:16px;font-size:15px}
 .log{display:grid;grid-template-columns:32px minmax(62px,1fr) minmax(54px,62px) 52px 48px 46px;gap:6px;align-items:center}
+.log.lr{grid-template-columns:28px minmax(48px,1fr) 52px 46px 44px 44px 44px;gap:6px 4px}
 .log>.h{font-size:12px;font-weight:500;color:var(--dim);text-align:center;white-space:nowrap}
 .log>.h.l{text-align:left}
 .log input{min-height:44px;padding:0 2px;border-radius:14px;text-align:center;font-weight:600}
@@ -129,7 +131,10 @@ body::after{content:"";position:fixed;inset:auto 0 0;z-index:3;height:calc(var(-
 .tools button{min-width:44px;background:var(--field);padding:0 14px}
 .tools .danger{margin-left:auto}
 .goal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 2px;font-size:14px;color:var(--dim)}
-.setrow{gap:6px}.setrow button{flex:1 1 auto;padding-inline:8px;font-size:14px;background:var(--field);color:var(--soft);white-space:nowrap}
+.setrow{gap:6px;flex-wrap:wrap}.setrow button{flex:1 1 auto;padding-inline:8px;font-size:14px;background:var(--field);color:var(--soft);white-space:nowrap}
+/* with Plates there are five buttons: three and two */
+.setrow:has([data-act=plates]) button{flex-basis:30%}
+.setrow [aria-pressed=true]{background:var(--tint);color:var(--hot)}
 .fx{padding:0 2px;font-size:14px;font-weight:500;color:var(--soft)}
 /* bottom bars */
 nav,.rest{position:fixed;left:0;right:0;z-index:5;width:min(100% - 40px,400px);margin:0 auto}
@@ -299,19 +304,21 @@ dialog.full{width:100vw;max-width:560px;height:calc(100dvh - var(--sat) - 8px);m
 #toast{position:fixed;z-index:9;left:20px;right:20px;bottom:calc(var(--foot) + 10px);max-width:400px;margin:0 auto;min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 20px;border-radius:27px;font-size:15px;font-weight:600}
 #toast span{padding:4px 0}#toast button{flex:none;min-height:40px;background:var(--text);color:#000}
 #toast:not(:has(button)){padding-right:20px}
-@media (max-width:389px){.log{grid-template-columns:30px minmax(62px,1fr) 54px 48px 44px 46px;gap:6px 5px}.log .prev{font-size:13px}}
-@media (max-width:374px){.log{grid-template-columns:28px minmax(50px,1fr) 52px 42px 38px 44px;gap:6px 4px}.log>.h{font-size:11px}.log .prev{font-size:12px}.ex,.slot{padding-inline:12px}.setrow{flex-wrap:wrap}.tools button{padding:0 11px}.seg.three>*{padding:0 4px;font-size:13px}.mapkey{font-size:12px}.mapkey i{margin-left:4px}.rest>span{display:none}.rest{padding-left:6px}.rest .row{flex:1;justify-content:space-between}}
+@media (max-width:389px){.log{grid-template-columns:30px minmax(62px,1fr) 54px 48px 44px 46px;gap:6px 5px}.log .prev{font-size:13px}.log.lr{grid-template-columns:28px minmax(46px,1fr) 50px 40px 38px 38px 44px}.log.lr>.h{font-size:11px}}
+@media (max-width:374px){.log{grid-template-columns:28px minmax(50px,1fr) 52px 42px 38px 44px;gap:6px 4px}.log>.h{font-size:11px}.log .prev{font-size:12px}.ex,.slot{padding-inline:12px}.tools button{padding:0 11px}.seg.three>*{padding:0 4px;font-size:13px}.mapkey{font-size:12px}.mapkey i{margin-left:4px}.rest>span{display:none}.rest{padding-left:6px}.rest .row{flex:1;justify-content:space-between}}
+/* two columns of effort do not fit next to the last result here, it still shows as the grey numbers in the fields */
+@media (max-width:359px){.log.lr{grid-template-columns:28px minmax(50px,1fr) 42px 38px 38px 44px}.log.lr>:is(.prev,.l){display:none}.setrow button{flex-basis:40%}}
 label:has(input.sr:focus-visible){outline:2px solid var(--text);outline-offset:2px}
 .link{position:relative;min-height:36px;padding:5px 14px;line-height:1.3;background:var(--tint);color:var(--hot);font-size:14px}
 .link::after{content:"";position:absolute;inset:-4px 0}
 /* corners like the hardware ones, where the browser knows them */
 @supports (corner-shape:squircle){.card,.list,.anim,dialog,.pick,.opt,.th{corner-shape:superellipse(1.35)}}
 /* press states and motion: short, once, and only after a touch */
-:is(button,.btn,.cap,.ib,.back,.gear,.file,.chips a):active{filter:brightness(1.25)}
+:is(button,.btn,.cap,.ib,.pic,.back,.gear,.file,.chips a):active{filter:brightness(1.25)}
 .list>:is(a,button):active{filter:none;background-color:rgba(255,255,255,.08)}
 @media (prefers-reduced-motion:no-preference){
-:is(button,.btn,.cap,.ib,.back,.gear,.file,.chips a){transition:transform .3s var(--spring),background-color .2s}
-:is(button,.btn,.cap,.ib,.back,.gear,.file,.chips a):active{transform:scale(.96);transition-duration:.08s}
+:is(button,.btn,.cap,.ib,.pic,.back,.gear,.file,.chips a){transition:transform .3s var(--spring),background-color .2s}
+:is(button,.btn,.cap,.ib,.pic,.back,.gear,.file,.chips a):active{transform:scale(.96);transition-duration:.08s}
 .list>button:active,.list>a:active{transform:none}
 nav i{transition:transform .45s var(--spring)}
 .rest::before{transition:transform .5s linear}
