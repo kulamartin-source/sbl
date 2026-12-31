@@ -19,11 +19,13 @@ def one(a):
     tb = Image.new('RGB', (w * 2, h * 2), 'white'); tb.paste(white(f), (w // 2, h // 2)); tb = tb.crop([int(round(v)) for v in (cx - S / 2 + w / 2, cy - S / 2 + h / 2, cx + S / 2 + w / 2, cy + S / 2 + h / 2)]).resize((CELL, CELL), Image.LANCZOS)
     return id, int(H), len(F), hashlib.sha256(open(f'{OUT}/{id}.webp', 'rb').read()).hexdigest()[:6], tb
 if __name__ == '__main__':
-    M = moves(); ids = sorted(M); todo = sys.argv[1:] or ids; miss = [i for i in ids if not glob.glob(f'{W}/out/{i}_??.png')]
+    M = moves(); ids = sorted(M); todo = sys.argv[1:] or ids; miss = [i for i in todo if not glob.glob(f'{W}/out/{i}_??.png')]
     if miss: sys.exit('No frames for: ' + ' '.join(miss))
-    pj = W + '/thumbs'; os.makedirs(pj, exist_ok=True); js = ROOT + '/js/media.js'; old = json.loads(re.search(r'= (\{.*?\});', open(js, encoding='utf8').read(), re.S)[1]) if os.path.exists(js) and len(sys.argv) > 1 else {}
+    pj = W + '/thumbs'; os.makedirs(pj, exist_ok=True); js = ROOT + '/js/media.js'; old = json.loads(re.search(r'= (\{.*?\});', open(js, encoding='utf8').read(), re.S)[1]) if os.path.exists(js) and len(sys.argv) > 1 else {}; was = list(old)
     with ProcessPoolExecutor(6) as ex:
         for id, H, n, v, tb in ex.map(one, [(i, M[i]) for i in todo]): tb.save(f'{pj}/{id}.png'); old[id] = [H, v] + ([M[id]['cycle'] if isinstance(M[id]['cycle'], (int, float)) and M[id]['cycle'] is not True else 2] if M[id]['cycle'] else [])
+    if os.path.exists(OUT + '/thumbs.webp'):  # small pictures that are not in work/ on this computer come from the atlas in the app
+        T = Image.open(OUT + '/thumbs.webp').convert('RGB'); [T.crop((k % COLS * CELL, k // COLS * CELL, (k % COLS + 1) * CELL, (k // COLS + 1) * CELL)).save(f'{pj}/{i}.png') for k, i in enumerate(was) if not os.path.exists(f'{pj}/{i}.png')]
     A = Image.new('RGB', (COLS * CELL, -(-len(ids) // COLS) * CELL), 'white'); [A.paste(Image.open(f'{pj}/{i}.png'), (k % COLS * CELL, k // COLS * CELL)) for k, i in enumerate(ids)]; A.save(OUT + '/thumbs.webp', quality=78, method=6)
     tv = hashlib.sha256(open(OUT + '/thumbs.webp', 'rb').read()).hexdigest()[:6]
     open(js, 'w', encoding='utf8', newline='\n').write('// Written by figure/pack.py. id: [frame height at 480 px width, version, seconds if the strip loops]\nexport const FRAMES = %d, COLS = %d, ROWS = %d, THUMBS = %r;\nexport const MB = %d; // size of all strips\nexport const MEDIA = %s;\n' % (n, COLS, -(-len(ids) // COLS), 'anim/thumbs.webp?v=' + tv, round(sum(os.path.getsize(f'{OUT}/{i}.webp') for i in ids) / 1e6), json.dumps({i: old[i] for i in ids}, separators=(',', ':'))))

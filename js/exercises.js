@@ -766,6 +766,16 @@ export const EXERCISES = [
     err: 'dropping the dumbbells on the way down. That is the point of the exercise.',
     alias: ['Zottman Curl (Dumbbell)', 'Zottman Curl'],
   }),
+  E('cable-supination', 'Cable supination', 'cable, upright bench', 'bic-long bic-short', '', {
+    niche: 1, grip: 'One hand, palm down at the start, palm up at the end',
+    act: 'Forearm supination with the elbow at 90°', hard: 'hardest halfway, with the thumb up',
+    why: 'Turning the palm up is the second job of the biceps, and a curl hardly loads it. A bent elbow gives the biceps more leverage for this turn than a straight one. The bench keeps the upper arm and the forearm still, so only the forearm can turn. The supinator, a deep forearm muscle, helps.',
+    steps: ['Set a bench fully upright and turn the back of its backrest to the cable. Set the pulley to the height your elbow has when you sit.', 'Sit sideways on the seat with the working side at the backrest. Lean the upper arm and the forearm against it, elbow at 90°.', 'Hold the handle so that the cable leaves at your little finger, palm down. Reach across your body with the other hand and hold the backrest.', 'Turn the palm all the way up without moving the elbow.', 'Turn it back down slowly until you feel a stretch.'],
+    err: 'the elbow opens or leaves the backrest. Then the shoulder moves the cable and the forearm hardly turns.',
+    alias: ['Supination', 'Supinace', 'Biceps Supination', 'Forearm Supination', 'Forearm Supination (Cable)'],
+    src: [['Murray 1995, biceps leverage for the turn (PubMed)', 'https://doi.org/10.1016/0021-9290(94)00114-j'], ['Gordon 2004, supination strength and muscle activity (PubMed)', 'https://doi.org/10.1016/S0736-0266(03)00115-3']],
+    basis: 'Murray 1995 (elbow leverage)',
+  }),
 
   /* ---------- triceps ---------- */
   E('overhead-ext', 'Overhead cable extension', 'cable, rope or bar', 'tri-long tri-lat tri-med', '', {

@@ -42,6 +42,10 @@ test('both versions of an exercise point at each other', () => {
   assert.equal(id('Single Arm Cable Row'), 'sa-cable-row');
   assert.equal(id('Single Arm Lat Pulldown'), 'sa-pulldown');
   assert.equal(id('Single Arm Lat Pulldown (Cable)'), 'h-single-arm-lat-pulldown-cable');
+  // Added to the library later: a new import finds it, one from before takes over its muscles and animation.
+  assert.equal(id('supinace'), 'cable-supination');
+  const own = { id: 'h-supinace', name: 'supinace', p: [] };
+  assert.ok(rebase(own)); assert.equal(own.base, 'cable-supination');
 });
 
 test('part of the movement: ranges, peaks and credited muscles agree', () => {
