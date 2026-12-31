@@ -41,12 +41,12 @@ def incl(K, st, z0=1.0, z1=1.36): chestpad(K, st, z0, z1, w=.24, post=(0, -.02, 
 m('spider-curl', (-62, 14), AB(pronebench(48, .26, .50, arm=dict(up=(46, 84), fore=(-.1, -1, .8), el=8, pron=8)), dict(arm=dict(el=128))), lambda K, st, u: (incl(K, st), dbs(K, st)))
 m('concentration-curl', (-30, 12), AB(sit(.43, 40, y=.12, w=.30, reach=.40, spine=(18, 0, -6), neck=(-12, 0, 0), arml=dict(hand=(-.30, -.16, .60), rel=0, thumb=(.6, -.6, .3), pole=(-1, .3, .6), curl=.3), armr=dict(up=(52, 68), fore=(.35, -.9, .9), el=10, pron=8)), dict(armr=dict(el=126))), lambda K, st, u: (K.bench(-.10, .62, .43), K.db(st['armr']['grip'], st['armr']['g'], .06)))
 # supination: sitting sideways on a bench, arm and forearm against the upright backrest, the pulley is behind it. The cable leaves at the little finger, so turning the palm up winds it across
-SPX, SPY, SPT, SPP = -.245, -.06, 1.27, V3(-1.10, -.30, .70)  # face, middle and top of the backrest, pulley
+SPX, SPY, SPT, SPP = -.245, -.06, 1.27, V3(-.77, -.30, .70)  # face, middle and top of the backrest, pulley
 def supq(K, st, u):
     x, i = SPX - .035, st['armr']; g, a = i['grip'], i['g']; K.pad((x, SPY, (SPT + .47) / 2), SPT - .47, .28, .07, UP, X); K.pad((SPX + .23, SPY, .395), .46, .28, .07, X, UP)
     K.beam((x - .10, SPY, .03), (SPX + .62, SPY, .03), .06, side=Y); [K.beam((q, SPY - .21, .025), (q, SPY + .21, .025), .05) for q in (x - .10, SPX + .60)]; K.beam((SPX + .40, SPY, .36), (SPX + .40, SPY, .04), .06); K.beam((x - .055, SPY, 1.0), (x - .055, SPY, .04), .05)
     e = g - a * .085; K.cyl(g + a * .058, e, .0155, 5); K.ball(e, .014, 1); K.cable(e, SPP, fit=True); K.tower(SPP, (1, 0, 0), top=1.8)
-m('cable-supination', (0, 8), AB(sit(.43, 0, y=-.02, w=.13, rot=(0, -3, 0), neck=(10, 0, -8), armr=dict(dir=(0, -.06, -1), up=(6, 0), fore=(0, -1, 0), world=1, el=90, pron=164), arml=dict(hand=(-SPX + .035, SPY - .12, 1.10), thumb=(0, 0, 1), pole=(-.5, -1, .3), rel=0, open=1, curl=.8)), dict(armr=dict(pron=14))), supq, fit=[(-1.18, -.3, .8)])
+m('cable-supination', (10, 11), AB(sit(.43, 0, y=-.02, w=.13, rot=(0, -3, 0), neck=(10, 0, -8), armr=dict(dir=(0, -.06, -1), up=(6, 0), fore=(0, -1, 0), world=1, el=90, pron=164), arml=dict(hand=(-SPX + .035, SPY - .12, 1.10), thumb=(0, 0, 1), pole=(-.4, -1, -.25), rel=0, open=True, curl=.8)), dict(armr=dict(pron=14))), supq, focus=('chest', (-.27, -.1, 1.19), 1.28))
 # triceps
 HC = V3(0, 1.0, 1.25)
 def ropeto(p, face): return lambda K, st, u: (K.rope(st['armr']['grip'] - st['armr']['g'] * .03, st['arml']['grip'] - st['arml']['g'] * .03, p), K.tower(p, face))
