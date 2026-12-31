@@ -40,7 +40,11 @@ export function spy() {
   document.querySelectorAll('[data-spy]').forEach((s) => eye.observe(s));
 }
 // Reps in reserve are stored, people used to RPE see 10 minus that.
-export const effort = (s) => (s.rir == null ? '' : S.effort === 'rpe' ? 'RPE ' + num(Math.max(0, 10 - s.rir)) : 'RIR ' + num(s.rir));
+const rate = (r) => num(S.effort === 'rpe' ? Math.max(0, 10 - r) : r);
+export const effort = (s) => {
+  const l = [[s.rl, ' left'], [s.rr, ' right']].filter(([r]) => r != null), both = l.length || s.rir == null ? l : [[s.rir, '']];
+  return both.length ? S.effort.toUpperCase() + ' ' + both.map(([r, side]) => rate(r) + side).join(', ') : '';
+};
 // Planned effort of a set: [lowest, highest] reps in reserve.
 export const EFFORTS = [[0, 0], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3]];
 const flat = (a, b, to) => (a === b ? num(a) : num(Math.min(a, b)) + to + num(Math.max(a, b)));
@@ -140,6 +144,8 @@ export function setBars(v, avg = {}) {
 }
 // The grip gets its own line, so a wide and a narrow row cannot be mixed up.
 export const info = (x) => `<a class="ib" href="#/exercise/${esc(x.id)}" aria-label="How to: ${esc(x.name)}">${ICON.info}</a>`;
+// The picture next to that button opens the same page. Screen readers and the keyboard get only the button.
+export const pic = (x) => `<a class="pic" href="#/exercise/${esc(x.id)}" tabindex="-1" aria-hidden="true">${thumb(x)}</a>`;
 export const gripLine = (x) => (x.grip ? `<span class="grip">Grip: ${esc(x.grip.replace(/^./, (c) => c.toLowerCase()))}</span>` : '');
 
 // Everyday names of muscles, by the start of the fibre id.

@@ -28,6 +28,8 @@ export function e1rm(s) {
   if (r > 15) return null;
   return r === 1 ? s.kg : s.kg * (1 + r / 30);
 }
+// Sides rated on their own: rl and rr are the reps in reserve left and right. rir stays in the set as the harder side, so the estimate never counts reps only one side had left.
+export const harder = (l, r) => (l == null ? r : r == null ? l : Math.min(l, r)) ?? null;
 export function best(sets) {
   let m = null;
   for (const s of sets) { const v = e1rm(s); if (v && (!m || v > m.v)) m = { v, s }; }
