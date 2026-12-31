@@ -40,13 +40,13 @@ m('preacher-machine', (-46, 14), AB(sit(.44, 12, arm=dict(PA_, thumb=UNDER)), di
 def incl(K, st, z0=1.0, z1=1.36): chestpad(K, st, z0, z1, w=.24, post=(0, -.02, 0)); c = st['at']('chest', (0, -.2, 1.0)); K.beam((-.22, c[1] - .12, .025), (.22, c[1] - .12, .025), .05); K.beam((0, c[1] - .1, .03), (0, c[1] + .75, .03), .05)
 m('spider-curl', (-62, 14), AB(pronebench(48, .26, .50, arm=dict(up=(46, 84), fore=(-.1, -1, .8), el=8, pron=8)), dict(arm=dict(el=128))), lambda K, st, u: (incl(K, st), dbs(K, st)))
 m('concentration-curl', (-30, 12), AB(sit(.43, 40, y=.12, w=.30, reach=.40, spine=(18, 0, -6), neck=(-12, 0, 0), arml=dict(hand=(-.30, -.16, .60), rel=0, thumb=(.6, -.6, .3), pole=(-1, .3, .6), curl=.3), armr=dict(up=(52, 68), fore=(.35, -.9, .9), el=10, pron=8)), dict(armr=dict(el=126))), lambda K, st, u: (K.bench(-.10, .62, .43), K.db(st['armr']['grip'], st['armr']['g'], .06)))
-# supination: standing side-on behind an upright backrest, the seat points to the pulley. The cable leaves at the little finger, so turning the palm up winds it across
-SPX, SPT, SPP = -.262, 1.29, V3(-1.12, -.29, .98)  # face and top of the backrest, pulley
+# supination: sitting sideways on a bench, arm and forearm against the upright backrest, the pulley is behind it. The cable leaves at the little finger, so turning the palm up winds it across
+SPX, SPY, SPT, SPP = -.245, -.06, 1.27, V3(-1.10, -.30, .70)  # face, middle and top of the backrest, pulley
 def supq(K, st, u):
-    x, i = SPX - .035, st['armr']; g, a = i['grip'], i['g']; K.pad((x, -.075, (SPT + .47) / 2), SPT - .47, .28, .07, UP, X); K.pad((x - .27, -.075, .41), .42, .28, .07, X, UP)
-    K.beam((x - .62, -.075, .03), (x - .01, -.075, .03), .06, side=Y); [K.beam((q, -.29, .025), (q, .14, .025), .05) for q in (x - .60, x - .03)]; K.beam((x - .30, -.075, .37), (x - .30, -.075, .04), .06); K.beam((x - .02, -.075, .50), (x - .02, -.075, .04), .05)
-    e = g - a * .085; K.cyl(g + a * .058, e, .0155, 5); K.ball(e, .014, 1); K.cable(e, SPP, fit=True); K.tower(SPP, (1, 0, 0), top=1.9)
-m('cable-supination', (0, 8), AB(stand(w=.13, pos=(.02, .02, HIP - .014), rot=(0, -4, 0), neck=(12, 0, -8), armr=dict(dir=(0, -.06, -1), up=(6, 0), fore=(0, -1, 0), world=1, el=90, pron=164), arml=dict(hand=(-SPX + .035, -.15, SPT + .01), thumb=(-.2, -1, .1), pole=(-.5, -1, .3), rel=0, open=1, curl=.8)), dict(armr=dict(pron=14))), supq, fit=[(-1.2, -.3, 1.1)])
+    x, i = SPX - .035, st['armr']; g, a = i['grip'], i['g']; K.pad((x, SPY, (SPT + .47) / 2), SPT - .47, .28, .07, UP, X); K.pad((SPX + .23, SPY, .395), .46, .28, .07, X, UP)
+    K.beam((x - .10, SPY, .03), (SPX + .62, SPY, .03), .06, side=Y); [K.beam((q, SPY - .21, .025), (q, SPY + .21, .025), .05) for q in (x - .10, SPX + .60)]; K.beam((SPX + .40, SPY, .36), (SPX + .40, SPY, .04), .06); K.beam((x - .055, SPY, 1.0), (x - .055, SPY, .04), .05)
+    e = g - a * .085; K.cyl(g + a * .058, e, .0155, 5); K.ball(e, .014, 1); K.cable(e, SPP, fit=True); K.tower(SPP, (1, 0, 0), top=1.8)
+m('cable-supination', (0, 8), AB(sit(.43, 0, y=-.02, w=.13, rot=(0, -3, 0), neck=(10, 0, -8), armr=dict(dir=(0, -.06, -1), up=(6, 0), fore=(0, -1, 0), world=1, el=90, pron=164), arml=dict(hand=(-SPX + .035, SPY - .12, 1.10), thumb=(0, 0, 1), pole=(-.5, -1, .3), rel=0, open=1, curl=.8)), dict(armr=dict(pron=14))), supq, fit=[(-1.18, -.3, .8)])
 # triceps
 HC = V3(0, 1.0, 1.25)
 def ropeto(p, face): return lambda K, st, u: (K.rope(st['armr']['grip'] - st['armr']['g'] * .03, st['arml']['grip'] - st['arml']['g'] * .03, p), K.tower(p, face))
