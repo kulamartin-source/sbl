@@ -22,8 +22,12 @@ export async function load() {
   const [w, ...kv] = await Promise.all([req(tx.objectStore('workouts').getAll()), ...KV.map((k) => req(tx.objectStore('kv').get(k)))]);
   S.workouts = w.sort((a, b) => b.start - a.start);
   KV.forEach((k, i) => { if (kv[i] !== undefined) S[k] = kv[i]; });
-  if (S.custom.map(rebase).some(Boolean)) await save('custom');
+  const n = S.custom.length;
+  S.custom = once(S.custom);
+  if (S.custom.map(rebase).some(Boolean) || S.custom.length < n) await save('custom');
 }
+// An older import made an exercise twice when its name was in upper and lower case.
+const once = (l) => l.filter((c, i) => l.findIndex((x) => x.id === c.id) === i);
 
 // Saves a key from S. Called after every change, so closing the app loses nothing.
 export function save(...keys) {
@@ -31,11 +35,14 @@ export function save(...keys) {
   keys.forEach((k) => tx.objectStore('kv').put(S[k], k));
   return guard(done(tx));
 }
-export function putWorkouts(list) {
+// Saves workouts together with keys of S, all or nothing.
+export function putWorkouts(list, kv = {}) {
   const ids = new Set(list.map((w) => w.id));
   S.workouts = [...S.workouts.filter((w) => !ids.has(w.id)), ...list].sort((a, b) => b.start - a.start);
-  const tx = db.transaction('workouts', 'readwrite');
+  Object.assign(S, kv);
+  const tx = db.transaction(['workouts', 'kv'], 'readwrite');
   list.forEach((w) => tx.objectStore('workouts').put(w));
+  Object.keys(kv).forEach((k) => tx.objectStore('kv').put(S[k], k));
   return guard(done(tx));
 }
 export function delWorkout(id) {
@@ -46,6 +53,7 @@ export function delWorkout(id) {
 }
 export function replaceAll(data) {
   const clean = checkBackup(data);
+  clean.custom = once(clean.custom);
   clean.custom.forEach(rebase);
   Object.assign(S, clean, { active: null });
   S.workouts.sort((a, b) => b.start - a.start);

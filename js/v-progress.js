@@ -5,7 +5,7 @@ import { volume, weekStart, addWeeks, history } from './stats.js';
 import { trend } from './charts.js';
 import { parseHevy, plan, routinesFrom } from './hevy.js';
 import { esc, num, num1, plural, day, ICON, setText } from './util.js';
-import { acts, changes, picks, R, dialog, ask, toast, go, regionOptions, jump, pills, head, gear, effort, setBars } from './ui.js';
+import { acts, changes, picks, R, dialog, ask, toast, go, jump, pills, head, gear, effort, setBars } from './ui.js';
 import { setsMap } from './body.js';
 import { activityCard, calendarCard, bodyCard, yearCard } from './v-stats.js';
 import { importButton } from './v-train.js';
@@ -37,7 +37,7 @@ export const settings = () => `${head('Settings', { back: '#/' })}
 <section class="card"><h2>Rep goal</h2>${pills('autoGoal', [['on', 'Automatic'], ['', 'Off']], S.autoGoal ? 'on' : '')}<p class="small">Automatic means one rep more than your best with the same weight. An exercise with its own goal keeps it, you change it by tapping the goal in the workout.</p></section>
 <section class="card"><h2>Your data</h2><p class="soft">Everything is only on this phone: ${plural(S.workouts.length, 'workout')}, ${plural(S.routines.length, 'routine')}. ${S.saved.at ? `Last backup ${day(S.saved.at)}, ${plural(unsaved(), 'workout')} since then.` : 'No backup yet, save one to Files now and then.'}</p><button class="second" data-act="export">Save backup</button><label class="second wide file">Restore from backup<input class="sr" type="file" accept=".json,application/json" data-chg="restore"></label></section>
 <section class="card"><h2>Animations offline</h2><p class="soft" id="kept">Exercises from your routines and recent workouts are saved on their own. All ${total} take about ${MB} MB.</p><button class="second" data-act="keepAll">Save all animations</button></section>
-<section class="card"><h2>Import from Hevy</h2><p class="soft">In Hevy: Profile, Settings, Export &amp; Import Data, Export Workouts. Importing again does not duplicate anything.</p>${importButton()}</section>`;
+<section class="card"><h2>Import from Hevy</h2><p class="soft">In Hevy: Profile, Settings, Export &amp; Import Data, Export Workouts. Importing again only adds new workouts, those in the app stay as you left them.</p>${importButton()}${S.workouts.some((w) => w.src === 'hevy') ? '<a class="second btn" style="min-height:50px;font-weight:600" href="#/hevy">Change exercises from Hevy</a>' : ''}</section>`;
 
 acts.keepAll = async (b) => {
   const p = document.getElementById('kept');
@@ -77,21 +77,24 @@ changes.hevyFile = async (i) => {
   const f = i.files[0]; i.value = '';
   if (!f) return;
   let p;
-  try { p = plan(parseHevy(await f.text()), S.custom); } catch (e) { toast(e.message, null, 7000); return; }
-  if (!p.workouts.length) { toast('There is no readable workout in the file.', null, 6000); return; }
-  const again = p.workouts.filter((w) => S.workouts.some((x) => x.id === w.id)).length, rs = routinesFrom(p.workouts, S.routines);
+  try { p = plan(parseHevy(await f.text()), S.custom, S.workouts); } catch (e) { toast(e.message, null, 7000); return; }
+  const n = p.workouts.length;
+  if (!n && !p.again) { toast('There is no readable workout in the file.', null, 6000); return; }
+  if (!n) {
+    if (p.named.length) await putWorkouts(p.named);
+    toast(`Nothing new, ${p.again > 1 ? `all ${num(p.again)} workouts are` : 'the workout is'} already in the app.`, null, 6000);
+    go('#/hevy');
+    return;
+  }
+  const rs = routinesFrom(p.workouts, S.routines);
   const { el, closed } = dialog(`<div class="dtop"><div class="row"><h2>Import from Hevy</h2><button class="second" data-act="closeDialog">Cancel</button></div></div><div class="stack">
-<section class="card"><p><strong>${plural(p.workouts.length, 'workout')}</strong>, ${plural(p.sets, 'set')} and ${plural(p.exercises, 'exercise')}</p><p class="soft">${day(p.workouts.at(-1).start)} to ${day(p.workouts[0].start)}</p>${again ? `<p class="soft">${plural(again, 'workout')} already in the app will just be overwritten.</p>` : ''}${p.bad ? `<p class="pr">${plural(p.bad, 'row')} could not be read and will be skipped.</p>` : ''}</section>
+<section class="card"><p><strong>${plural(n, p.again ? 'new workout' : 'workout')}</strong>${p.again ? '' : `, ${plural(p.sets, 'set')} and ${plural(p.exercises, 'exercise')}`}</p><p class="soft">${day(p.workouts.at(-1).start)} to ${day(p.workouts[0].start)}</p>${p.again ? `<p class="soft">${plural(p.again, 'workout')} already in the app ${p.again > 1 ? 'stay as they are' : 'stays as it is'}, with everything you changed.</p>` : ''}${p.bad ? `<p class="pr">${plural(p.bad, 'row')} could not be read and will be skipped.</p>` : ''}</section>
+<section class="card"><h2>Exercises come next</h2><p class="soft">Hevy names are matched with the SBL library${p.unknown.length ? `, ${num(p.unknown.length)} of them ${p.unknown.length > 1 ? 'are' : 'is'} not in it` : ''}. After the import you see them all and can change those that were really something else.</p></section>
 ${rs.length ? `<section class="card"><h2>Routines from the last eight weeks</h2><div class="stack">${rs.map((r, k) => `<label style="display:flex;align-items:center;gap:12px;min-height:44px"><input type="checkbox" data-r="${k}" checked style="width:22px;min-height:22px;accent-color:var(--hot);flex:none"><span><b>${esc(r.name)}</b><span class="small" style="display:block">${plural(r.ex.length, 'exercise')}</span></span></label>`).join('')}</div></section>` : ''}
-${p.unknown.length ? `<section class="card"><h2>${plural(p.unknown.length, 'unknown exercise')}</h2><p class="soft">The muscle is guessed from the name. Check it so your statistics fit. You can change it later too.</p>${p.unknown.map((c, k) => `<label>${esc(c.name)}<select data-u="${k}">${regionOptions(c.p[0] ?? '', 'I don’t know')}</select></label>`).join('')}</section>` : ''}
-<button class="primary" data-act="closeDialog" data-a="ok">Import ${plural(p.workouts.length, 'workout')}</button></div>`, { full: true, label: 'Import from Hevy' });
+<button class="primary" data-act="closeDialog" data-a="ok">Import ${plural(n, 'workout')}</button></div>`, { full: true, label: 'Import from Hevy' });
   if ((await closed) !== 'ok') return;
-  el.querySelectorAll('[data-u]').forEach((s) => { p.unknown[+s.dataset.u].p = s.value ? [s.value] : []; });
-  S.custom.push(...p.make);
-  S.routines.push(...rs.filter((_, k) => el.querySelector(`[data-r="${k}"]`).checked));
-  await save('custom', 'routines');
-  await putWorkouts(p.workouts);
+  await putWorkouts([...p.workouts, ...p.named], { custom: [...S.custom, ...p.make], routines: [...S.routines, ...rs.filter((_, k) => el.querySelector(`[data-r="${k}"]`).checked)] });
   navigator.storage?.persist?.();
-  toast(`Done, ${plural(p.workouts.length, 'workout is', 'workouts are')} in the app.`);
-  go('#/');
+  toast(`Done, ${plural(n, 'workout is', 'workouts are')} in the app.`);
+  go('#/hevy');
 };

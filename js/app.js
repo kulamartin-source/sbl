@@ -6,14 +6,15 @@ import { home, historyList, detail, routine, restBar } from './v-train.js';
 import { learn, muscle, exercise } from './v-learn.js';
 import { know } from './v-know.js';
 import { progress, settings } from './v-progress.js';
+import { hevyList, hevyOne } from './v-hevy.js';
 import { builder } from './v-build.js';
 import { year } from './v-stats.js';
 import { keep, picOf } from './anim.js';
 
 const $ = (id) => document.getElementById(id);
 const parts = () => (location.hash.slice(2) || '').split('/').map(decodeURIComponent);
-const ROUTES = { '': home, history: historyList, t: detail, r: routine, learning: learn, muscle, exercise, know, progress, year, settings, build: builder };
-const TAB = { learning: 'learning', muscle: 'learning', exercise: 'learning', know: 'learning', progress: 'progress', year: 'progress', settings: 'progress' };
+const ROUTES = { '': home, history: historyList, t: detail, r: routine, learning: learn, muscle, exercise, know, progress, year, settings, hevy: (key) => (key ? hevyOne(key) : hevyList()), build: builder };
+const TAB = { learning: 'learning', muscle: 'learning', exercise: 'learning', know: 'learning', progress: 'progress', year: 'progress', settings: 'progress', hevy: 'progress' };
 const scrolls = {};
 let shown = null, steps = 0;
 

@@ -266,7 +266,7 @@ acts.finish = async () => {
   if (!d) { toast('Tick at least one set first.'); return; }
   if (d < n && !(await ask(a.edit ? 'Save workout?' : 'Finish workout?', `${plural(n - d, 'unticked set')} will not be saved.`, a.edit ? 'Save' : 'Finish'))) return;
   const now = Date.now(), end = a.edit ? a.end : now - (a.tick ?? now) > 3600000 ? a.tick : now;
-  const w = { id: a.id, name: a.name.trim() || 'Workout', start: a.start, end, ...(a.rid ? { rid: a.rid } : {}), ...(a.src ? { src: a.src } : {}), ...(a.note?.trim() ? { note: a.note.trim() } : {}), ex: a.ex.map((e) => ({ id: e.id, ...(e.ss ? { ss: true } : {}), ...(e.note ? { note: e.note } : {}), sets: e.sets.filter((s) => s.done).map((s) => pack(s, e.lr)) })).filter((e) => e.sets.length) };
+  const w = { id: a.id, name: a.name.trim() || 'Workout', start: a.start, end, ...(a.rid ? { rid: a.rid } : {}), ...(a.src ? { src: a.src } : {}), ...(a.note?.trim() ? { note: a.note.trim() } : {}), ex: a.ex.map((e) => ({ id: e.id, ...(e.hevy ? { hevy: e.hevy } : {}), ...(e.ss ? { ss: true } : {}), ...(e.note ? { note: e.note } : {}), sets: e.sets.filter((s) => s.done).map((s) => pack(s, e.lr)) })).filter((e) => e.sets.length) };
   await putWorkouts([w]);
   S.active = null; stopRest(); await save('active');
   go('#/t/' + w.id);

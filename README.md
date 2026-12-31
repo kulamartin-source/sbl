@@ -14,11 +14,12 @@ All data stays on the phone (IndexedDB). Backup and restore are in Settings.
 - **Know-how**, a part of Learning: planes of motion on a 3D figure that turns under a finger, cable setup with a pulley you can move to see where the rep gets hardest, which part of a movement belongs to which muscle and muscles over two joints. Every page ends with a verdict, sources and what in it is measured.
 - **Progress:** duration, volume, reps and sets per week, calendar with streaks, weekly sets per fibre group on a body map (direct 1, indirect 0.5), estimated one rep max, body measurements, a year in review.
 - **Settings:** RIR or RPE, automatic rep goal, backup with a reminder, offline animations, Hevy import.
+- **Exercises from Hevy:** after an import you see every Hevy name and what SBL takes it for. A name that was really a different exercise can be moved to the right one, in all workouts, between two dates or in single ones, with undo. Importing again only adds new workouts and keeps these changes.
 
 ## Files
 - `js/levers.js` measured leverage and what is computed from it, `js/muscles.js` muscle pages and sources, `js/exercises.js` exercise library, `js/draw.js` drawings
 - `js/knowhow.js` know-how topics, their sources and the cable geometry, `js/v-know.js` their pages, `js/turn.js` the 3D figure in WebGL
-- `js/hevy.js` CSV import, `js/stats.js` volume and one rep max, `js/store.js` storage
+- `js/hevy.js` CSV import and moving sets from one exercise to another (every imported exercise keeps its Hevy name in `hevy`), `js/v-hevy.js` its screens, `js/stats.js` volume and one rep max, `js/store.js` storage
 - `js/builder.js` splits, choice and order of exercises, sets and effort
 - `js/v-build.js`, `js/v-train.js`, `js/v-learn.js`, `js/v-progress.js`, `js/v-stats.js` screens, `js/anim.js` animation player, `js/ui.js` dialogs and search, `js/app.js` routing
 - `anim/` exercise animations, `js/media.js` their index, `figure/` scripts that make them
