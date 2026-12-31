@@ -8,6 +8,8 @@ import { DRAW } from './draw.js';
 import { esc, num, num1, plural, day, ICON, setText } from './util.js';
 import { acts, inputs, changes, picks, R, search, starts, targets, regionOptions, baseOptions, exText, gripLine, chevron, ask, go, toast, jump, spy, pills, head, effort, setName } from './ui.js';
 import { addToWorkout } from './v-train.js';
+import { hevyLink } from './v-hevy.js';
+import { hevyNames } from './hevy.js';
 import { history, records, repMax, series, SERIES } from './stats.js';
 import { thumb, player, toggle } from './anim.js';
 import { fibreMap } from './body.js';
@@ -101,10 +103,14 @@ function recordsCard(id) {
 ${pills('exKind', keys.map((k) => [k, SERIES[k][0]]), kind)}<p><strong class="big">${num1(pts[i].v)} ${UNIT[kind]}</strong> <span class="soft">${day(pts[i].t)}${none ? ', nothing newer in this range' : ''}</span></p><div>${trend(pts, i, 'exercise')}</div>${pills('exSpan', [[90, '3 months'], [365, 'Year'], ['all', 'All']], span)}
 ${rm.length > 1 ? `<h3>Heaviest weight by reps</h3><table class="hist">${rm.map((x) => `<tr><td>${plural(x.reps, 'rep')}</td><td>${num(x.kg)} kg</td><td>${when(x)}</td></tr>`).join('')}</table>` : ''}</section>`;
 }
+const fromHevy = (id) => {
+  const l = hevyNames(S.workouts, (x) => getEx(x).name).filter((o) => o.ids.has(id));
+  return l.length ? `<p class="soft">In Hevy it was ${l.map((o) => `<a href="${hevyLink(o.key)}">${esc(o.title)}</a>`).join(', ')}. Tap the name if it was really a different exercise.</p>` : '';
+};
 function historyCard(id) {
   const h = history(S.workouts, id).reverse(), l = many ? h : h.slice(0, 8);
   if (!h.length) return '';
-  return `<section class="card" id="x-hist" data-spy tabindex="-1"><h2>History</h2><p class="small">Done ${plural(h.length, 'time')}, first on ${day(h.at(-1).t)}.</p>${l.map((x) => { let no = 0; return `<div class="ses"><h3><a href="#/t/${esc(x.w.id)}">${esc(x.w.name)}</a><span>${day(x.t)}</span></h3><table class="hist">${x.sets.map((s) => { if (!s.warm) no++; return `<tr><td>${setName(s, no)}</td><td>${effort(s)}</td><td>${setText(s)}</td></tr>`; }).join('')}</table></div>`; }).join('')}${l.length < h.length ? `<button class="second" data-act="exMany">Show all ${num(h.length)}</button>` : ''}</section>`;
+  return `<section class="card" id="x-hist" data-spy tabindex="-1"><h2>History</h2><p class="small">Done ${plural(h.length, 'time')}, first on ${day(h.at(-1).t)}.</p>${fromHevy(id)}${l.map((x) => { let no = 0; return `<div class="ses"><h3><a href="#/t/${esc(x.w.id)}">${esc(x.w.name)}</a><span>${day(x.t)}</span></h3><table class="hist">${x.sets.map((s) => { if (!s.warm) no++; return `<tr><td>${setName(s, no)}</td><td>${effort(s)}</td><td>${setText(s)}</td></tr>`; }).join('')}</table></div>`; }).join('')}${l.length < h.length ? `<button class="second" data-act="exMany">Show all ${num(h.length)}</button>` : ''}</section>`;
 }
 acts.exKind = (b) => { kind = b.dataset.a; sel = -1; R.render(); };
 acts.exSpan = (b) => { span = b.dataset.a === 'all' ? 'all' : +b.dataset.a; sel = -1; R.render(); };

@@ -88,21 +88,23 @@ EXERCISES.forEach((e) => [e.name, ...e.was, ...(e.alias ?? [])].forEach((a) => {
 export const EXACT = new Set(EXERCISES.flatMap((e) => [norm(e.name), ...e.was.map(norm), ...(e.niche ? (e.alias ?? []).filter((a) => !/\(/.test(a)).map(norm) : [])]));
 
 const GUESS = [
-  [/leg curl|hamstring|nordic/, 'ham-bi'], [/wrist|forearm|grip/, 'wrist-flex'], [/hammer|reverse curl/, 'brachiorad'], [/curl/, 'bic-long'],
-  [/tricep|pushdown|skull|kickback.*arm/, 'tri-lat'], [/calf|calves/, 'gastro'], [/leg ext|squat|leg press|lunge|step up|sissy/, 'vasti'],
+  [/serratus/, 'serratus'], [/leg curl|hamstring|nordic/, 'ham-bi'], [/wrist|forearm|grip/, 'wrist-flex'], [/hammer|reverse curl/, 'brachiorad'], [/curl/, 'bic-long'],
+  [/tric|pushdown|skull|kickback.*arm/, 'tri-lat'], [/calf|calves/, 'gastro'], [/leg ext|squat|leg press|lunge|step up|sissy/, 'vasti'],
   [/glute|hip thrust|bridge|kickback|deadlift/, 'glute-max'], [/abduct/, 'glute-med'], [/adduct/, 'add-other'],
-  [/rear delt|reverse fly|face pull/, 'delt-post'], [/lateral raise|side raise|upright row/, 'delt-mid'], [/shoulder|overhead press|military|front raise/, 'delt-ant'],
-  [/shrug/, 'trap-up'], [/pulldown|pull up|chin|pullover|lat /, 'lat-lumb'], [/row/, 'trap-mid'], [/incline/, 'pec-clav'], [/chest|bench|fly|push up|dip|pec/, 'pec-stern'],
-  [/crunch|ab |abs|sit up|plank|leg raise|knee raise|core/, 'abs'], [/twist|oblique|side bend/, 'obliq'], [/back ext|hyperext|superman/, 'erector'],
+  [/\by raise/, 'trap-low'], [/rear delt|reverse fly|face pull/, 'delt-post'], [/lateral raise|side raise|upright row/, 'delt-mid'], [/shoulder|overhead press|military|front raise/, 'delt-ant'],
+  [/kelso/, 'trap-mid'], [/shrug/, 'trap-up'], [/pulldown|pull ?up|\bchin|pullover|\blats?\b|muscle up|front lever|keenan/, 'lat-lumb'], [/row/, 'trap-mid'], [/incline/, 'pec-clav'], [/chest|bench|fly|push up|dip|pec/, 'pec-stern'],
+  [/crunch|\bab |\babs|sit up|plank|leg raise|knee raise|\bcore|dragon flag/, 'abs'], [/twist|oblique|side bend/, 'obliq'], [/back ext|hyperext|superman/, 'erector'],
 ];
 export const guess = (title) => GUESS.find(([re]) => re.test(norm(title) + ' '))?.[1] ?? '';
 
-export function resolve(title, custom) {
-  const k = norm(title), own = custom.find((c) => norm(c.name) === k);
+// known: what the same Hevy name was changed to in the app, so a later import does not bring the wrong exercise back.
+export function resolve(title, custom, known = new Map()) {
+  const k = norm(title), id = 'h-' + k.replace(/ /g, '-');
+  if (known.has(k)) return { id: known.get(k) };
+  const own = custom.find((c) => norm(c.name) === k) ?? custom.find((c) => c.id === id);
   if (own) return { id: own.id };
   const lib = ALIAS.get(k);
   if (lib && EXACT.has(k)) return { id: lib.id };
-  const id = 'h-' + k.replace(/ /g, '-');
   if (lib) return { id, make: { id, name: title, base: lib.id } };
   return { id, make: { id, name: title, p: guess(title) ? [guess(title)] : [] }, unknown: true };
 }
@@ -118,29 +120,103 @@ export function rebase(c) {
   return true;
 }
 
-// Prepares the import: saves nothing, only says what would happen.
-export function plan(parsed, custom) {
-  const res = new Map();
-  parsed.workouts.forEach((w) => w.ex.forEach((e) => { if (!res.has(e.title)) res.set(e.title, resolve(e.title, custom)); }));
-  parsed.workouts.forEach((w) => w.ex.forEach((e) => { const r = res.get(e.title); if (r.make && !r.make.kind && e.sets.length && e.sets.every((s) => s.sec && !s.reps)) r.timed = (r.timed ?? true); else r.timed = false; }));
-  res.forEach((r) => { if (r.timed && r.make) r.make.kind = 'time'; });
-  const workouts = parsed.workouts.map((w) => ({
-    id: 'hevy-' + w.start + '-' + norm(w.name).replace(/ /g, '-'), name: w.name, start: w.start, end: w.end, src: 'hevy',
-    ex: w.ex.map((e) => ({ id: res.get(e.title).id, ...(e.note ? { note: e.note } : {}), sets: e.sets })),
-  }));
-  const make = [...res.values()].filter((r) => r.make);
-  return { workouts, make: make.map((r) => r.make), unknown: make.filter((r) => r.unknown).map((r) => r.make), exercises: res.size, sets: parsed.setCount, bad: parsed.bad };
+/* ---------- which exercise a Hevy name stands for ---------- */
+// Every imported exercise keeps its Hevy name in hevy, so it can be found and changed later.
+// Imports from before that have it only in the name of the exercise.
+export const hevyName = (w, e, nameOf) => e.hevy ?? (e.id.startsWith('h-') || (w.src === 'hevy' && !w.ex.some((x) => x.hevy)) ? nameOf(e.id) : null);
+const keyOf = (w, e, nameOf) => norm(hevyName(w, e, nameOf) ?? '');
+
+// All Hevy names with their workouts, newest first. Upper and lower case do not matter.
+export function hevyNames(workouts, nameOf) {
+  const out = new Map();
+  for (const w of workouts) for (const e of w.ex) {
+    const title = hevyName(w, e, nameOf), key = norm(title ?? '');
+    if (!key) continue;
+    if (!out.has(key)) out.set(key, { key, title, ids: new Set(), hits: [] });
+    const o = out.get(key);
+    o.ids.add(e.id);
+    if (o.hits.at(-1)?.w === w) o.hits.at(-1).ex.push(e); else o.hits.push({ w, ex: [e] });
+  }
+  return [...out.values()];
 }
 
-// Routines from the last eight weeks: the newest workout of each name.
+// Moves the sets logged under a Hevy name to another exercise, in the workouts whose ids are given. Changes nothing itself, returns what to save.
+// The newest workout decides about the rest: when it moves, so do routines, the rest time, goal, bar and note.
+export function moveSets(d, key, to, ids, nameOf) {
+  const workouts = [], last = {};
+  for (const w of d.workouts) {
+    const hit = w.ex.map((e) => ids.has(w.id) && e.id !== to && keyOf(w, e, nameOf) === key);
+    w.ex.forEach((e, i) => { last[e.id] ??= hit[i]; });
+    if (hit.some(Boolean)) workouts.push({ ...w, ex: w.ex.map((e, i) => { const hevy = hevyName(w, e, nameOf); return { ...e, ...(hevy ? { hevy } : {}), ...(hit[i] ? { id: to } : {}) }; }) });
+  }
+  if (!workouts.length) return { workouts, kv: {} };
+  const kv = {}, moved = new Set(Object.keys(last).filter((id) => last[id])), swap = (ex) => ex.map((e) => (moved.has(e.id) ? { ...e, id: to } : e));
+  if (d.routines.some((r) => r.ex.some((e) => moved.has(e.id)))) kv.routines = d.routines.map((r) => ({ ...r, ex: swap(r.ex) }));
+  const a = d.active, now = workouts.find((w) => w.id === a?.id);
+  if (now) kv.active = { ...a, ex: a.ex.map((e) => (keyOf(a, e, nameOf) === key ? { ...e, id: to, hevy: hevyName(a, e, nameOf) } : e)) };
+  else if (a && !a.edit && a.ex.some((e) => moved.has(e.id))) kv.active = { ...a, ex: swap(a.ex) };
+  // An exercise the import made only for this name goes away once nothing uses it.
+  const by = new Map(workouts.map((w) => [w.id, w])), used = new Set([...d.workouts.map((w) => by.get(w.id) ?? w), ...(kv.routines ?? d.routines), kv.active ?? a ?? { ex: [] }].flatMap((w) => w.ex.map((e) => e.id)));
+  const gone = new Set([...moved].filter((id) => id.startsWith('h-') && !used.has(id)));
+  if (d.custom.some((c) => gone.has(c.id))) kv.custom = d.custom.filter((c) => !gone.has(c.id));
+  for (const k of ['rests', 'goals', 'bars', 'notes']) {
+    const had = [...moved].filter((id) => id in d[k]);
+    if (!had.length) continue;
+    kv[k] = { ...d[k] };
+    had.forEach((id) => { kv[k][to] ??= d[k][id]; if (gone.has(id)) delete kv[k][id]; });
+  }
+  return { workouts, kv };
+}
+
+// Library exercises with a name like this one, closest first. fibres: what it trains now, others are left out. not: ids to skip.
+const words = (s) => norm(s).replace(/\bpullups?\b/g, 'pull up').split(' ').filter((w) => w.length > 1 && !/^\d+$|^v\d$/.test(w));
+const NAMES = EXERCISES.map((e) => [e, [e.name, ...e.was, ...(e.alias ?? [])].map(words)]);
+const seen = new Map();
+NAMES.forEach(([, l]) => new Set(l.flat()).forEach((w) => seen.set(w, (seen.get(w) ?? 0) + 1)));
+const like = (a, b) => a === b || (Math.min(a.length, b.length) > 2 && Math.abs(a.length - b.length) < 3 && (a.startsWith(b) || b.startsWith(a)));
+const weight = (w) => Math.log(EXERCISES.length / (seen.get(w) ?? [...seen].find(([x]) => like(x, w))?.[1] ?? 1)), total = (l) => l.reduce((t, w) => t + weight(w), 0);
+export function similar(title, fibres = [], not = [], max = 3) {
+  const t = words(title);
+  return NAMES.filter(([e]) => !not.includes(e.id) && (!fibres.length || [...e.p, ...e.s].some((f) => fibres.includes(f)))).map(([e, l]) => {
+    const same = Math.max(...l.map((n) => total(t.filter((w) => n.some((x) => like(x, w)))) / Math.sqrt((total(t) * total(n)) || 1)));
+    return { e, v: same * (e.p.some((f) => fibres.includes(f)) ? 1.25 : 1) };
+  }).filter((r) => r.v > 0.42).sort((a, b) => b.v - a.v).slice(0, max).map((r) => r.e);
+}
+
+/* ---------- import ---------- */
+// Prepares the import: saves nothing, only says what would happen. have: workouts in the app, newest first.
+// Those already there stay as they are, because their exercises may have been corrected by hand.
+export function plan(parsed, custom, have = []) {
+  const res = new Map(), known = new Map(), old = [], fresh = [];
+  have.forEach((w) => w.ex.forEach((e) => { if (e.hevy && !known.has(norm(e.hevy))) known.set(norm(e.hevy), e.id); }));
+  const idOf = (w) => 'hevy-' + w.start + '-' + norm(w.name).replace(/ /g, '-');
+  const byId = new Map(have.map((w) => [w.id, w])), byStart = new Map(have.filter((w) => w.src === 'hevy').map((w) => [w.start, w]));
+  parsed.workouts.forEach((w) => { const o = byId.get(idOf(w)) ?? byStart.get(w.start); if (o) old.push([o, w]); else fresh.push(w); });
+  // The same name in upper and lower case makes one exercise.
+  fresh.forEach((w) => w.ex.forEach((e) => { if (!res.has(norm(e.title))) res.set(norm(e.title), resolve(e.title, custom, known)); }));
+  fresh.forEach((w) => w.ex.forEach((e) => { const r = res.get(norm(e.title)); if (r.make && !r.make.kind && e.sets.length && e.sets.every((s) => s.sec && !s.reps)) r.timed = (r.timed ?? true); else r.timed = false; }));
+  res.forEach((r) => { if (r.timed && r.make) r.make.kind = 'time'; });
+  const workouts = fresh.map((w) => ({
+    id: idOf(w), name: w.name, start: w.start, end: w.end, src: 'hevy',
+    ex: w.ex.map((e) => ({ id: res.get(norm(e.title)).id, hevy: e.title, ...(e.note ? { note: e.note } : {}), sets: e.sets })),
+  }));
+  // Workouts imported before the Hevy names were kept get them now, unless their log was edited.
+  const named = old.filter(([o, w]) => !o.ex.some((e) => e.hevy) && o.ex.length === w.ex.length && o.ex.every((e, i) => JSON.stringify(e.sets) === JSON.stringify(w.ex[i].sets))).map(([o, w]) => ({ ...o, ex: o.ex.map((e, i) => ({ ...e, hevy: w.ex[i].title })) }));
+  const make = [...res.values()].filter((r) => r.make);
+  return { workouts, named, again: old.length, make: make.map((r) => r.make), unknown: make.filter((r) => r.unknown).map((r) => r.make), exercises: new Set(parsed.workouts.flatMap((w) => w.ex.map((e) => norm(e.title)))).size, sets: parsed.setCount, bad: parsed.bad };
+}
+
+// Routines from the last eight weeks: the newest workout of each name that was not cut short, so one with at least the usual number of exercises.
 export function routinesFrom(workouts, existing, max = 8) {
   if (!workouts.length) return [];
   const since = workouts[0].start - 56 * 86400000, seen = new Set(existing.map((r) => norm(r.name))), out = [];
-  for (const w of workouts) {
-    if (w.start < since || out.length >= max) break;
-    if (seen.has(norm(w.name))) continue;
-    seen.add(norm(w.name));
-    out.push(toRoutine(w));
+  const late = workouts.filter((w) => w.start >= since);
+  for (const { name } of late) {
+    if (out.length >= max) break;
+    if (seen.has(norm(name))) continue;
+    seen.add(norm(name));
+    const l = late.filter((w) => norm(w.name) === norm(name)), usual = l.map((w) => w.ex.length).sort((a, b) => a - b)[Math.floor((l.length - 1) / 2)];
+    out.push(toRoutine(l.find((w) => w.ex.length >= usual)));
   }
   return out;
 }

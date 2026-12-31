@@ -179,7 +179,7 @@ export const EXERCISES = [
     why: 'The handles travel low, towards the hips. The elbows stay tight to your sides, which keeps the lats in charge.',
     steps: ['Set the seat so the handles end next to your hips.', 'Keep your chest on the pad.', 'Let the shoulders reach forward and down.', 'Pull the elbows back low, past your hips.'],
     err: 'elbows flaring out to the sides.',
-    alias: ['Iso-Lateral Low Row (Machine)', 'Low Row (Machine)'],
+    alias: ['Iso-Lateral Low Row (Machine)', 'Iso-Lateral Low Row', 'Low Row (Machine)'],
   }),
   E('cable-row', 'Seated cable row, narrow grip', 'cable, V handle', 'lat-thor lat-lumb trap-mid rhomb', 'teres delt-post lat-iliac bic-long bic-short brachialis brachiorad erector', {
     grip: 'Narrow, neutral, elbows close to the body',
@@ -312,7 +312,7 @@ export const EXERCISES = [
     why: 'The arms travel in line with the lower trap fibres, which rotate the shoulder blade up as you lift.',
     steps: ['Lie chest down on a bench set to about 30 to 45°.', 'Take a light weight, thumbs up.', 'Raise straight arms into a Y shape.', 'At the top pull the shoulder blades down, not towards your ears.'],
     err: 'too much weight, so the upper traps take over.',
-    alias: ['Y Raise', 'Dumbbell Y Raise', 'Cable Y Raise'],
+    alias: ['Y Raise', 'Dumbbell Y Raise', 'Chest Supported Y Raise (Dumbbell)', 'Cable Y Raise'],
   }),
 
   /* ---------- shoulders ---------- */

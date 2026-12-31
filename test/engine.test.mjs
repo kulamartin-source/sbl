@@ -4,7 +4,7 @@ import { EXERCISES, norm } from '../js/exercises.js';
 import { MUSCLES, REGIONS, SOURCES, elbowVerdict, muscleOf } from '../js/muscles.js';
 import { CURLS, ELBOW, index, share, arm, resistance } from '../js/levers.js';
 import { DRAW } from '../js/draw.js';
-import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase } from '../js/hevy.js';
+import { parseCSV, parseDate, parseHevy, plan, routinesFrom, guess, rebase, resolve, hevyNames, moveSets, similar } from '../js/hevy.js';
 import { e1rm, volume, weekStart, addWeeks, history, buckets, streak, records, repMax, series, review, plates, tonnage, advice, warmups, autoGoal } from '../js/stats.js';
 import { trend, columns, romChart } from '../js/charts.js';
 import { MEDIA } from '../js/media.js';
@@ -134,6 +134,80 @@ test('Hevy CSV', () => {
   assert.equal(r.length, 1); assert.deepEqual(r[0].ex[0], { id: 'h-lat-pulldown-cable', sets: 1, warm: 1 });
   assert.throws(() => parseHevy('a,b\n1,2'), /does not look like/);
   assert.equal(parseHevy(CSV.replace('weight_kg', 'weight_lbs')).workouts[0].ex[0].sets[1].kg, 28.35);
+});
+// Made-up workouts: the same name in two spellings, one that is in the library and one that is not.
+const LOG = (...rows) => '"title","start_time","end_time","exercise_title","set_type","weight_kg","reps"\n' + rows.map(([d, ex, kg, title = 'Pull']) => `"${title}","${d} Mar 2026, 10:00","${d} Mar 2026, 11:00","${ex}","normal",${kg},8`).join('\n');
+const ROWS = [[9, 'Lat Pulldown (Cable)', 60], [9, 'zebra curl', 12], [6, 'Lat Pulldown (Cable)', 55], [6, 'Zebra Curl', 11], [3, 'Lat Pulldown (Cable)', 50], [3, 'Face Pull', 20]];
+const app = (p, more = {}) => ({ workouts: p.workouts, custom: p.make, routines: routinesFrom(p.workouts, []), active: null, rests: {}, goals: {}, bars: {}, notes: {}, ...more });
+const namer = (d) => (id) => d.custom.find((c) => c.id === id)?.name ?? EXERCISES.find((e) => e.id === id)?.name ?? 'Unknown exercise';
+const saved = (d, r) => ({ ...d, ...r.kv, workouts: d.workouts.map((w) => r.workouts.find((x) => x.id === w.id) ?? w) });
+
+test('Hevy names: one exercise for both spellings, every name is listed', () => {
+  const p = plan(parseHevy(LOG(...ROWS)), []), d = app(p), l = hevyNames(d.workouts, namer(d));
+  assert.deepEqual(p.make.map((m) => m.id), ['h-lat-pulldown-cable', 'h-zebra-curl']);
+  assert.equal(p.exercises, 3);
+  assert.deepEqual(l.map((o) => [o.key, o.hits.length, [...o.ids]]), [['lat pulldown cable', 3, ['h-lat-pulldown-cable']], ['zebra curl', 2, ['h-zebra-curl']], ['face pull', 1, ['face-pull']]]);
+});
+test('a Hevy exercise moves to another one everywhere', () => {
+  const p = plan(parseHevy(LOG(...ROWS)), []), d = app(p, { rests: { 'h-lat-pulldown-cable': 90 }, notes: { 'h-lat-pulldown-cable': 'pin 4', 'close-pulldown': 'mine' }, active: { id: 'w-1', ex: [{ id: 'h-lat-pulldown-cable', sets: [] }] } });
+  const before = JSON.stringify(d), all = new Set(d.workouts.map((w) => w.id)), e = saved(d, moveSets(d, 'lat pulldown cable', 'close-pulldown', all, namer(d)));
+  assert.equal(JSON.stringify(d), before, 'the original stays for undo');
+  assert.equal(history(e.workouts, 'close-pulldown').length, 3); assert.equal(history(e.workouts, 'h-lat-pulldown-cable').length, 0);
+  assert.deepEqual(e.workouts.flatMap((w) => w.ex.map((x) => x.sets)), d.workouts.flatMap((w) => w.ex.map((x) => x.sets)));
+  assert.deepEqual(e.routines[0].ex.map((x) => x.id), ['close-pulldown', 'h-zebra-curl']);
+  assert.equal(e.active.ex[0].id, 'close-pulldown');
+  assert.deepEqual(e.custom.map((c) => c.id), ['h-zebra-curl']);
+  assert.deepEqual([e.rests, e.notes], [{ 'close-pulldown': 90 }, { 'close-pulldown': 'mine' }]);
+  assert.equal(hevyNames(e.workouts, namer(e))[0].title, 'Lat Pulldown (Cable)', 'it is still found under the Hevy name');
+  // The way back makes the exercise from the import again.
+  const o = resolve('Lat Pulldown (Cable)', e.custom);
+  assert.equal(o.make.base, 'lat-pulldown');
+  assert.deepEqual(saved(e, moveSets(e, 'lat pulldown cable', o.id, all, namer(e))).workouts, d.workouts);
+  assert.deepEqual(moveSets(e, 'lat pulldown cable', 'close-pulldown', all, namer(e)), { workouts: [], kv: {} });
+});
+test('a Hevy exercise moves only in some workouts, the newest one decides about routines', () => {
+  const p = plan(parseHevy(LOG(...ROWS)), []), d = app(p), [w9, , w3] = d.workouts.map((w) => w.id), key = 'lat pulldown cable', id = 'h-lat-pulldown-cable';
+  const old = saved(d, moveSets(d, key, 'close-pulldown', new Set([w3]), namer(d)));
+  assert.deepEqual(old.workouts.map((w) => w.ex[0].id), [id, id, 'close-pulldown']);
+  assert.equal(old.routines[0].ex[0].id, id); assert.ok(old.custom.some((c) => c.id === id));
+  const late = saved(d, moveSets(d, key, 'close-pulldown', new Set([w9]), namer(d)));
+  assert.deepEqual(late.workouts.map((w) => w.ex[0].id), ['close-pulldown', id, id]);
+  assert.equal(late.routines[0].ex[0].id, 'close-pulldown'); assert.ok(late.custom.some((c) => c.id === id), 'older workouts still need it');
+  // An edit in progress of a moved workout is changed too, other workouts in it are not.
+  const edit = { ...d, active: { ...d.workouts[2], edit: true } };
+  assert.equal(moveSets(edit, key, 'close-pulldown', new Set([w3]), namer(d)).kv.active.ex[0].id, 'close-pulldown');
+  assert.equal(moveSets(edit, key, 'close-pulldown', new Set([w9]), namer(d)).kv.active?.ex[0].id ?? id, id);
+});
+test('importing again adds new workouts and keeps what was changed by hand', () => {
+  const p = plan(parseHevy(LOG(...ROWS)), []), d0 = app(p), d = saved(d0, moveSets(d0, 'lat pulldown cable', 'close-pulldown', new Set(d0.workouts.map((w) => w.id)), namer(d0)));
+  const q = plan(parseHevy(LOG([12, 'Lat Pulldown (Cable)', 62.5], [12, 'zebra curl', 13], ...ROWS)), d.custom, d.workouts);
+  assert.deepEqual([q.workouts.length, q.again, q.make.length, q.named.length], [1, 3, 0, 0]);
+  assert.deepEqual(q.workouts[0].ex.map((e) => e.id), ['close-pulldown', 'h-zebra-curl']);
+  assert.equal(plan(parseHevy(LOG(...ROWS.map(([a, b, c]) => [a, b, c, 'Renamed']))), d.custom, d.workouts).workouts.length, 0, 'a workout renamed in Hevy is still the same one');
+  // An exercise renamed in the app is found by its id.
+  assert.deepEqual(resolve('Zebra Curl', [{ id: 'h-zebra-curl', name: 'My curl' }]), { id: 'h-zebra-curl' });
+});
+test('workouts imported before Hevy names were kept', () => {
+  const file = parseHevy(LOG(...ROWS)), p = plan(file, []), old = p.workouts.map((w) => ({ ...w, ex: w.ex.map(({ hevy, ...e }) => e) })), d = app({ ...p, workouts: old });
+  assert.deepEqual(hevyNames(old, namer(d)).map((o) => o.title), ['Lat Pulldown (Cable)', 'zebra curl', 'Face pull']);
+  assert.deepEqual(plan(file, p.make, old).named, p.workouts, 'a repeated import adds the names');
+  const e = saved(d, moveSets(d, 'face pull', 'cable-rear-delt', new Set(old.map((w) => w.id)), namer(d)));
+  assert.deepEqual(hevyNames(e.workouts, namer(e)).map((o) => o.title), ['Lat Pulldown (Cable)', 'zebra curl', 'Face pull'], 'and so does the first change');
+  // Something added by hand to a workout from Hevy has no Hevy name.
+  const w = p.workouts[0];
+  assert.equal(hevyNames([{ ...w, ex: [...w.ex, { id: 'squat', sets: [] }] }], namer(d)).length, 2);
+});
+test('routines leave out a workout that was cut short', () => {
+  const three = (d) => ['Face Pull', 'Plank', 'Dips'].map((x) => [d, x, 10]), p = plan(parseHevy(LOG([20, 'Face Pull', 10], ...three(15), ...three(10))), []);
+  assert.equal(routinesFrom(p.workouts, [])[0].ex.length, 3);
+});
+test('similar exercises are suggested by name and muscle', () => {
+  const ids = (t, f) => similar(t, f).map((e) => e.id);
+  assert.deepEqual(ids('keenan flap', ['lat-lumb']).slice(0, 2).sort(), ['keenan-frontal', 'keenan-sagittal']);
+  assert.ok(ids('one hand front raise', ['delt-ant']).includes('front-raise-top'));
+  assert.ok(!similar('Lat Pulldown (Cable)', ['lat-lumb'], ['lat-pulldown']).some((e) => e.id === 'lat-pulldown'));
+  assert.deepEqual(ids('xyzzy'), []);
+  for (const [t, r] of [['Upper Row (Machine)', 'trap-mid'], ['Stretching', ''], ['Flat Bench', 'pec-stern'], ['Chin ups', 'lat-lumb'], ['Dragon Flag', 'abs'], ['Cable Kelso shrug', 'trap-mid']]) assert.equal(guess(t), r, t);
 });
 test('Hevy set types', () => {
   const { workouts } = parseHevy(CSV.replace('1,"normal",62.5', '1,"dropset",62.5').replace('0,"normal",20,15', '0,"failure",20,15'));
