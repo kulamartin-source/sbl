@@ -184,24 +184,28 @@ const kitOf = (x) => KIT.filter(([k, , re]) => (k === 'machine' ? re.test((x.eq 
 let fMus = '', fKit = '';
 const fits = (x) => (!fMus || (x.p ?? []).some((r) => muscleOf[r]?.id === fMus)) && (!fKit || kitOf(x).includes(fKit));
 const filters = () => `<div class="two"><label><span class="sr">Muscle</span><select data-chg="pickMus"><option value="">All muscles</option>${MUSCLES.map((m) => `<option value="${m.id}"${fMus === m.id ? ' selected' : ''}>${m.name}</option>`).join('')}</select></label><label><span class="sr">Equipment</span><select data-chg="pickKit"><option value="">All equipment</option>${KIT.map(([k, n]) => `<option value="${k}"${fKit === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
-function pickerBody(q) {
+function pickerBody(q, first = null) {
   if (q.trim()) {
     const r = search(q).filter(fits);
     return `${r.length ? `<div class="list">${r.slice(0, 40).map(item).join('')}</div>` : `<p class="empty">${fMus || fKit ? 'Nothing fits this search with the filters above.' : 'The library has nothing like that. You can create your own exercise.'}</p>`}<button class="second wide" data-act="newEx" style="margin-top:12px">Create “${esc(q.trim())}”</button>`;
   }
-  const seen = new Set(), rec = [];
-  for (const w of S.workouts.slice(0, 20)) for (const e of w.ex) if (!seen.has(e.id) && rec.length < 12) { seen.add(e.id); const x = getEx(e.id); if (!x.missing && fits(x)) rec.push(x); }
-  const own = S.custom.map((c) => getEx(c.id)).filter((x) => !seen.has(x.id) && fits(x));
+  const seen = new Set(), rec = [], here = (x) => first === null || !x.id.startsWith('h-');
+  for (const w of S.workouts.slice(0, 20)) for (const e of w.ex) if (!seen.has(e.id) && rec.length < 12) { seen.add(e.id); const x = getEx(e.id); if (!x.missing && fits(x) && here(x)) rec.push(x); }
+  const own = S.custom.map((c) => getEx(c.id)).filter((x) => !seen.has(x.id) && fits(x) && here(x));
   const groups = MUSCLES.map((m) => [m.name, [...EXERCISES.filter((x) => muscleOf[x.p[0]] === m && fits(x)), ...own.filter((x) => muscleOf[x.p[0]] === m)]]).filter((g) => g[1].length);
+  const lead = groups.findIndex(([n]) => n === muscleOf[first]?.name);
+  if (lead > 0) groups.unshift(...groups.splice(lead, 1));
   const none = own.filter((x) => !muscleOf[x.p[0]]);
   if (none.length) groups.push(['No muscle set', none]);
   if (!rec.length && !groups.length) return '<p class="empty">Nothing fits both filters.</p>';
   return `${rec.length ? `<div class="ghead">Recently used</div><div class="list">${rec.map(item).join('')}</div>` : ''}${groups.map(([n, l]) => `<div class="ghead">${n}</div><div class="list">${l.map(item).join('')}</div>`).join('')}`;
 }
-export async function pickExercise(title = 'Add exercise') {
+// For a name from Hevy. top: what to show above the library until something is typed or filtered. first: the fibre whose muscle leads.
+// The exercises the import made for unknown names are then found only by typing, they are what is being replaced.
+export async function pickExercise(title = 'Add exercise', { top = '', first = null } = {}) {
   fMus = fKit = '';
-  const { el, closed } = dialog(`<div class="dtop"><div class="row"><h2>${esc(title)}</h2><button class="second" data-act="closeDialog">Close</button></div><label><span class="sr">Search exercises</span><input type="search" data-inp="pickQ" placeholder="Exercise, muscle or grip" autocomplete="off" enterkeyhint="search"></label>${filters()}</div><div class="res">${pickerBody('')}</div>`, { full: true, label: title });
-  const again = () => { el.querySelector('.res').innerHTML = pickerBody(el.querySelector('input').value); el.scrollTop = 0; };
+  const { el, closed } = dialog(`<div class="dtop"><div class="row"><h2>${esc(title)}</h2><button class="second" data-act="closeDialog">Close</button></div><label><span class="sr">Search exercises</span><input type="search" data-inp="pickQ" placeholder="Exercise, muscle or grip" autocomplete="off" enterkeyhint="search"></label>${filters()}</div><div class="res">${top}${pickerBody('', first)}</div>`, { full: true, label: title });
+  const again = () => { const q = el.querySelector('input').value; el.querySelector('.res').innerHTML = (q.trim() || fMus || fKit ? '' : top) + pickerBody(q, first); el.scrollTop = 0; };
   inputs.pickQ = again;
   changes.pickMus = (s) => { fMus = s.value; again(); };
   changes.pickKit = (s) => { fKit = s.value; again(); };
