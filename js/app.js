@@ -69,9 +69,17 @@ try { await load(); R.render(); } catch (e) {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('sw'))) {
   const had = !!navigator.serviceWorker.controller;
   const reg = await navigator.serviceWorker.register('sw.js');
-  const offer = (w) => toast('A new version is ready.', ['Load', () => w.postMessage('skip')], 0);
-  if (reg.waiting && had) offer(reg.waiting);
-  reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); });
+  // iOS keeps an app from the Home Screen in memory for days, so it asks again on every return. Another message can replace the offer, then it comes back.
+  const offer = () => { if (reg.waiting && navigator.serviceWorker.controller && $('toast').hidden) toast('A new version is ready.', ['Load', () => reg.waiting?.postMessage('skip')], 0); };
+  let asked = Date.now();
+  offer();
+  reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') offer(); }); });
+  addEventListener('hashchange', offer);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    offer();
+    if (Date.now() - asked > 600000) { asked = Date.now(); reg.update().catch(() => {}); }
+  });
   let once = false;
   // Animations of the exercises you really do are saved ahead, so they work in a gym without a signal.
   if (had) setTimeout(() => { if (navigator.onLine) keep([...S.routines, ...S.workouts.slice(0, 40)].flatMap((w) => w.ex.map((x) => picOf(getEx(x.id)))).filter(Boolean)).catch(() => {}); }, 5000);

@@ -274,6 +274,17 @@ label>:is(input,select,textarea):not(.sr,.wname){margin-top:6px;font-weight:400}
 .order>div{display:flex;align-items:center;gap:2px;padding-right:8px;background-color:var(--card)}
 .order label{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 0 8px 18px;cursor:pointer}
 .order input{flex:none;width:24px;min-height:24px;height:24px;margin:0!important;padding:0;accent-color:var(--hot)}
+/* Hevy names on the left, exercises in SBL on the right */
+.pairs{padding:4px 10px 4px 18px;background:var(--card);border-radius:26px}
+.pairs>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:center;padding:8px 0}
+.pairs>div+div{border-top:1px solid var(--line)}
+.pairs .ph{padding:10px 0 8px;font-size:13px;font-weight:600;color:var(--dim)}
+.hn{display:flex;flex-direction:column;justify-content:center;min-height:52px;color:var(--text);text-decoration:none;overflow-wrap:anywhere}
+.hn b{font-size:15px;font-weight:600;line-height:1.3}.hn span{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--dim)}.hn svg{width:12px;height:12px}
+.to{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 12px 6px 6px;border-radius:18px;background:var(--field);color:var(--text);font-size:14px;font-weight:600;line-height:1.3;text-align:left;text-decoration:none}
+.to span{flex:1;min-width:0;overflow-wrap:anywhere}.to small{display:block;font-size:12px;font-weight:400;color:var(--dim)}.to .th{width:44px;height:44px;border-radius:12px}.to svg{flex:none;color:var(--dim)}
+.to.more{padding-left:14px}
+.to.soft-hot{justify-content:center;background:var(--tint);color:var(--hot);padding:6px 12px;font-size:15px}
 .ticks>div{padding-right:18px}
 /* Safari gives a date field its own width and centres the text. */
 input[type=date]{appearance:none;min-width:0;padding:0 12px;font-size:16px}input::-webkit-date-and-time-value{text-align:left}
